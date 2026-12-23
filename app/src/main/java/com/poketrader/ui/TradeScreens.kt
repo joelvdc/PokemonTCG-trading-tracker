@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.Binder
 import com.poketrader.data.BinderChoice
@@ -155,7 +156,7 @@ fun TradesListScreen(nav: NavController) {
                         }
                     }
                 },
-                icon = { Icon(Icons.Default.Add, null) },
+                icon = { Icon(Icons.Default.Add, "New trade") },
                 text = { Text("New trade", fontSize = 18.sp) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -169,7 +170,7 @@ fun TradesListScreen(nav: NavController) {
             list.isEmpty() -> EmptyState(
                 "🤝",
                 "No trades yet",
-                "Tap “New trade”. Then scan the cards you get and the cards you give — the app tells you if the trade is fair!",
+                "See if a trade is fair",
                 Modifier.padding(pad),
             )
             else -> LazyColumn(
@@ -443,8 +444,7 @@ fun TradeEditorScreen(nav: NavController, tradeId: Long) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "The $getN card(s) you got go into your collection, and the $giveN card(s) you gave are taken out " +
-                            "(from ${Binder.UNSORTED_NAME} first).\n\nYou can undo this later."
+                        "Your collection gets ${nCards(getN)} and loses ${nCards(giveN)} (from ${Binder.UNSORTED_NAME} first).\n\nYou can undo this later."
                     )
                     if (getN > 0) {
                         BinderPicker(
@@ -463,7 +463,7 @@ fun TradeEditorScreen(nav: NavController, tradeId: Long) {
                         val missing = c.repo.applyTrade(tradeId, c.repo.resolve(binder))
                         snackbar.showSnackbar(
                             if (missing == 0) "Done! Your collection is updated"
-                            else "Done! ($missing given card(s) weren't in your collection)"
+                            else "Done! Not in your collection: ${nCards(missing)}"
                         )
                     }
                 }) { Text("Yes, we traded") }
@@ -554,10 +554,10 @@ private fun LazyGridScope.tradeSide(
             quantity = item.quantity,
             language = item.language,
             footnote = when {
-                item.card.cardId in wanted -> "★ on your wishlist"
+                item.card.cardId in wanted -> "★ on wishlist"
                 owned == null -> null
-                owned >= item.quantity -> "✓ in your collection"
-                else -> "✗ not in your collection"
+                owned >= item.quantity -> "✓ owned"
+                else -> "✗ not owned"
             },
             footnoteIsWarning = owned != null && owned < item.quantity,
             trend = item.prices.trendChange,
@@ -582,7 +582,7 @@ private fun TradeColumn(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "${items.sumOf { it.quantity }} card(s) · " + Fmt.money(items.sumOf { it.lineTotal(priceType) }),
+            "${nCards(items.sumOf { it.quantity })} · " + Fmt.money(items.sumOf { it.lineTotal(priceType) }),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

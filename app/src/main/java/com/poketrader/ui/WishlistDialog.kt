@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.BinderChoice
 import com.poketrader.data.CONDITIONS
@@ -239,8 +240,8 @@ fun wishTotalLine(rows: List<CollectionRow>, isOrdered: (Long) -> Boolean, price
     val cards = rows.sumOf { it.item.quantity }
     val (ordered, rest) = rows.partition { isOrdered(it.item.id) }
     val toBuy = rest.sumOf { (it.unitPrice(priceType) ?: 0.0) * it.item.quantity }
-    return if (ordered.isEmpty()) "$cards card(s) wanted · ${Fmt.money(toBuy)} to buy them"
-    else "$cards card(s) wanted · ${ordered.sumOf { it.item.quantity }} ordered · ${Fmt.money(toBuy)} still to buy"
+    return if (ordered.isEmpty()) "${nCards(cards)} wanted · ${Fmt.money(toBuy)} to buy them"
+    else "${nCards(cards)} wanted · ${ordered.sumOf { it.item.quantity }} ordered · ${Fmt.money(toBuy)} still to buy"
 }
 
 /** The wishlist as a plain list to share; ordered and received cards are left out, so they aren't bought twice. */

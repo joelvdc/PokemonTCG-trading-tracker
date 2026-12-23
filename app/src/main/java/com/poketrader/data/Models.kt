@@ -324,15 +324,28 @@ data class TradeWithItems(
 ) {
     val give get() = items.filter { it.side == Side.GIVE }
     val get get() = items.filter { it.side == Side.GET }
-    fun balance(type: PriceType, tolerancePct: Int) = Balance.of(items, type, tolerancePct)
+    /** A finished trade keeps its verdict, also when only one side had cards (a gift). */
+    fun balance(type: PriceType, tolerancePct: Int) = Balance.of(items, type, tolerancePct).let { if (trade.applied) it.copy(incomplete = false) else it }
 }
+
+/** "1 card", "3 cards". Since 1.22. */
+fun nCards(n: Int): String = if (n == 1) "1 card" else "%,d cards".format(n)
+
+/** "1 stack", "3 stacks". Since 1.22. */
+fun nStacks(n: Int): String = if (n == 1) "1 stack" else "%,d stacks".format(n)
 
 data class OwnedCount(val cardId: String, val qty: Int)
 
 enum class Verdict { EMPTY, FAIR, FAVORS_YOU, FAVORS_THEM }
 
 /** Value of both sides of a trade and how far apart they are. */
-data class Balance(val give: Double, val get: Double, val tolerancePct: Int) {
+data class Balance(
+    val give: Double,
+    val get: Double,
+    val tolerancePct: Int,
+    /** One side has no cards yet, so there's nothing to compare. Since 1.22. */
+    val incomplete: Boolean = false,
+) {
     /** Positive when you receive more value than you hand over. */
     val diff get() = get - give
 
@@ -345,7 +358,7 @@ data class Balance(val give: Double, val get: Double, val tolerancePct: Int) {
 
     val verdict: Verdict
         get() = when {
-            give == 0.0 && get == 0.0 -> Verdict.EMPTY
+            incomplete || (give == 0.0 && get == 0.0) -> Verdict.EMPTY
             abs(pct) <= tolerancePct -> Verdict.FAIR
             diff > 0 -> Verdict.FAVORS_YOU
             else -> Verdict.FAVORS_THEM
@@ -356,6 +369,7 @@ data class Balance(val give: Double, val get: Double, val tolerancePct: Int) {
             give = items.filter { it.side == Side.GIVE }.sumOf { it.lineTotal(type) },
             get = items.filter { it.side == Side.GET }.sumOf { it.lineTotal(type) },
             tolerancePct = tolerancePct,
+            incomplete = items.none { it.side == Side.GIVE } || items.none { it.side == Side.GET },
         )
     }
 }

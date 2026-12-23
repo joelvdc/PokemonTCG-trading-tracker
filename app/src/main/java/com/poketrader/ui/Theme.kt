@@ -15,6 +15,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private val Red = Color(0xFFE3350D)
 private val Yellow = Color(0xFFFFCB05)
@@ -51,19 +52,21 @@ private val Dark = darkColorScheme(
     onTertiaryContainer = Color(0xFFFFE08A),
 )
 
-/** Colours for the fairness verdict; readable on both schemes. */
+private val onDark @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** Colours for the fairness verdict: a shade per theme, so each reads well (since 1.22). */
 object VerdictColors {
-    val fair = Color(0xFF2E9E5B)
-    val favorsYou = Color(0xFF3D8BD9)
-    val favorsThem = Color(0xFFE0772B)
+    val fair: Color @Composable get() = if (onDark) Color(0xFF6FCF97) else Color(0xFF1D7340)
+    val favorsYou: Color @Composable get() = if (onDark) Color(0xFF8AB8F0) else Color(0xFF1F5FA8)
+    val favorsThem: Color @Composable get() = if (onDark) Color(0xFFFFB27A) else Color(0xFF9A4A00)
 }
 
 val HoloColor = Color(0xFF9C6ADE)
 
-/** Price trend arrows; readable on both schemes. */
+/** Price arrows and gains: a shade per theme, the same as MTG Trader's (since 1.22). */
 object TrendColors {
-    val up = Color(0xFF2E9E5B)
-    val down = Color(0xFFD32F2F)
+    val up: Color @Composable get() = if (onDark) Color(0xFF6FCF97) else Color(0xFF1D7340)
+    val down: Color @Composable get() = if (onDark) Color(0xFFFF8A80) else Color(0xFFB3261E)
 }
 
 @Composable

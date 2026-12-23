@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.Binder
 import com.poketrader.data.CollectionRow
@@ -102,6 +103,15 @@ fun ValueScreen(nav: NavController) {
             TopAppBar(
                 title = { Text("Collection value") },
                 navigationIcon = { IconButton(onClick = { nav.safePopBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    InfoButton(
+                        "Collection value",
+                        "The app saves the value once a day (when it opens and after each price update), for the whole collection and for each binder, " +
+                            "so the chart fills in as the days go by. Settings chooses which price is used; tap a price source to see its total and chart.\n\n" +
+                            "Paid and worth counts the cards that have a purchase price. Prices typed in another currency count at today's rate.\n\n" +
+                            "Rising and falling: Cardmarket's trend price against its 30-day average, for one copy.",
+                    )
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -120,9 +130,8 @@ fun ValueScreen(nav: NavController) {
                 Column {
                     Text(Fmt.money(now), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "${rows.sumOf { it.item.quantity }} cards · " +
-                            (if (source == PriceSource.CARDMARKET) "Cardmarket, ${priceType.label.lowercase()}" else source.label) +
-                            if (picked == null) " (change it in Settings)" else "",
+                        "${nCards(rows.sumOf { it.item.quantity })} · " +
+                            if (source == PriceSource.CARDMARKET) "Cardmarket, ${priceType.label.lowercase()}" else source.label,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -141,7 +150,6 @@ fun ValueScreen(nav: NavController) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Compare price sources", style = MaterialTheme.typography.titleMedium)
-                        Text("Tap one to see its total and chart.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         SourceComparison(totals, Pricing.source, Pricing.usdPerEuro != null, selected = source) { s ->
                             picked = if (s == Pricing.source) null else s.key
                         }
@@ -156,10 +164,7 @@ fun ValueScreen(nav: NavController) {
             item(key = "chart") {
                 if (points.size < 2) {
                     Text(
-                        (if (source != PriceSource.CARDMARKET) "The app saves the value at ${source.label} once a day since version 1.16, "
-                        else if (binder == null) "The app saves your collection's value once a day (when it opens and after each price update), "
-                        else "The app saves each binder's value once a day since version 1.14, ") +
-                            "so the chart fills in as the days go by." + if (history.size == 1) " First value saved ${shortDate(history.first().day)}." else "",
+                        if (history.size == 1) "The chart starts ${shortDate(history.first().day)}" else "No chart yet",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -183,15 +188,6 @@ fun ValueScreen(nav: NavController) {
             if (fallers.isNotEmpty()) {
                 item(key = "down") { MovesHeader("Falling lately") }
                 items(fallers, key = { "d${it.row.item.id}" }) { MoveRow(it) { opened = it.row } }
-            }
-            if (risers.isNotEmpty() || fallers.isNotEmpty()) {
-                item(key = "note") {
-                    Text(
-                        "Cardmarket's trend price against its 30-day average, for one copy (the change the collection can be sorted by).",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }
@@ -259,9 +255,7 @@ internal fun ProfitCard(p: ProfitLoss) {
             }
             Text(gainText(p.paid, p.worth), color = if (p.gain >= 0) TrendColors.up else TrendColors.down, style = MaterialTheme.typography.titleSmall)
             Text(
-                "Counts the ${p.counted} of ${p.copies} cards that have a purchase price" +
-                    (if (p.counted < p.copies) "; the other ${p.copies - p.counted} are left out" else "") +
-                    ". Prices typed in another currency count at today's rate.",
+                "${p.counted} of ${nCards(p.copies)}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

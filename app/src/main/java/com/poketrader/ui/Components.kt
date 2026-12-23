@@ -111,6 +111,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Surface
 
@@ -173,12 +174,14 @@ fun SearchField(
     modifier: Modifier = Modifier,
     onSearch: (() -> Unit)? = null,
     fieldModifier: Modifier = Modifier,
+    /** In a dialog, pass another colour than the dialog's own (since 1.22). */
+    color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     Row(
         modifier
             .height(44.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(color)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -430,7 +433,6 @@ fun CardTile(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            if (picked) PickedMark(Modifier.align(Alignment.Center).padding(4.dp))
             CardImage(
                 card.thumbUrl,
                 Modifier.fillMaxWidth(),
@@ -456,6 +458,8 @@ fun CardTile(
             if (language != "EN") {
                 Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { Tag(language, Color(0xFFBC002D), Color.White) }
             }
+            // Last, so it's drawn on top of the picture.
+            if (picked) PickedMark(Modifier.align(Alignment.Center), size = 40.dp)
         }
         // The price of one card; a stack's total goes underneath.
         Text(
@@ -464,6 +468,7 @@ fun CardTile(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 2.dp),
         )
+        Text(card.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         TrendBadge(trend)
         if (quantity > 1) {
             Text(
@@ -473,7 +478,6 @@ fun CardTile(
                 maxLines = 1,
             )
         }
-        Text(card.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (footnote != null) {
             Text(
                 footnote,
@@ -528,7 +532,7 @@ fun QuantityStepper(value: Int, onChange: (Int) -> Unit, min: Int = 1) {
 @Composable
 fun VerdictBanner(balance: Balance, modifier: Modifier = Modifier) {
     val (emoji, title, color) = when (balance.verdict) {
-        Verdict.EMPTY -> Triple("🃏", "Add cards to both sides", MaterialTheme.colorScheme.outline)
+        Verdict.EMPTY -> Triple("🃏", "Add cards to both sides", MaterialTheme.colorScheme.onSurfaceVariant)
         Verdict.FAIR -> Triple("👍", "Fair trade!", VerdictColors.fair)
         Verdict.FAVORS_YOU -> Triple("🎉", "You get more", VerdictColors.favorsYou)
         Verdict.FAVORS_THEM -> Triple("⚠️", "You give more", VerdictColors.favorsThem)
@@ -573,12 +577,9 @@ suspend fun SnackbarHostState.showUndo(message: String): Boolean {
 fun TrendBadge(trend: PriceTrend?, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelMedium) {
     // Cardmarket's arrows only make sense next to Cardmarket's prices (since 1.16).
     if (com.poketrader.data.Pricing.source != com.poketrader.data.PriceSource.CARDMARKET) return
-    if (trend == null) return
-    val color = when {
-        trend.flat -> MaterialTheme.colorScheme.onSurfaceVariant
-        trend.up -> TrendColors.up
-        else -> TrendColors.down
-    }
+    // Nothing when the price didn't move, instead of "0.0%" (since 1.22).
+    if (trend == null || trend.flat) return
+    val color = if (trend.up) TrendColors.up else TrendColors.down
     Text(trend.label(), color = color, style = style, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = modifier)
 }
 
@@ -590,7 +591,7 @@ fun PriceTable(prices: PriceSet?, highlight: PriceType, title: Boolean = true) {
             Text("No Cardmarket price for this card yet.", style = MaterialTheme.typography.bodySmall)
             return
         }
-        prices.trendChange?.let { t ->
+        prices.trendChange?.takeUnless { it.flat }?.let { t ->
             Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Trend vs 30-day average", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 TrendBadge(t, style = MaterialTheme.typography.bodyMedium)
@@ -881,5 +882,31 @@ fun EmptyState(emoji: String, title: String, body: String, modifier: Modifier = 
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** An ⓘ that opens what used to be a paragraph on the screen. Since 1.22. */
+@Composable
+fun InfoButton(title: String, text: String) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(Icons.Outlined.Info, "About: $title", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("OK") } },
+        )
+    }
+}
+
+/** A section's title with its explanation behind an ⓘ. Since 1.22. */
+@Composable
+fun InfoTitle(title: String, info: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        InfoButton(title, info)
     }
 }

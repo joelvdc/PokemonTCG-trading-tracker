@@ -89,7 +89,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +102,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nStacks
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.Binder
 import com.poketrader.data.BinderOrder
@@ -156,6 +162,16 @@ fun CollectionScreen(nav: NavController) {
     // Selecting cards (since 1.20): the picked stacks, or wishlist cards on the wishlist, by id.
     var selecting by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(setOf<Long>()) }
+    // "Add card" shrinks to its + while scrolling down, so it covers fewer prices (since 1.22).
+    var addExpanded by remember { mutableStateOf(true) }
+    val addShrinker = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -1f) addExpanded = false else if (consumed.y > 1f) addExpanded = true
+                return Offset.Zero
+            }
+        }
+    }
     fun stopSelecting() { selecting = false; picked = emptySet() }
     fun togglePick(id: Long) { picked = if (id in picked) picked - id else picked + id }
     BackHandler(enabled = selecting) { stopSelecting() }
@@ -221,7 +237,8 @@ fun CollectionScreen(nav: NavController) {
     }
     val currentBinder = binders.firstOrNull { it.id == selected }
     val wish = selected == WISHLIST
-    LaunchedEffect(selected) { stopSelecting() }
+    LaunchedEffect(selected) { stopSelecting(); addExpanded = true }
+    LaunchedEffect(filter, filterText, view) { addExpanded = true }
     val addTarget = if (wish) CardTarget.Wishlist else CardTarget.Collection(selected ?: Binder.UNSORTED)
     val wishOwned = remember(wishRows, rows) { c.repo.wishlistOwned(wishRows.map { it.item }, rows.orEmpty().map { it.item }) }
 
@@ -259,7 +276,7 @@ fun CollectionScreen(nav: NavController) {
         if (uri != null && ids != null) scope.launch {
             val csv = c.repo.exportCollectionCsv(priceType, null, ids)
             withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray()) } }
-            Toast.makeText(context, "${ids.size} stack(s) exported", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "${nStacks(ids.size)} exported", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -277,13 +294,13 @@ fun CollectionScreen(nav: NavController) {
                     if (wish) {
                         val pickedWish = wishRows.filter { it.item.id in picked }.map { it.item }
                         val anyWanted = pickedWish.any { it.receivedAt == null }
-                        IconButton(onClick = { undoable({ "$it card(s) marked as ordered" }) { c.repo.setWishlistOrdered(ids, System.currentTimeMillis()).also { stopSelecting() } } }, enabled = anyWanted) {
+                        IconButton(onClick = { undoable({ "${nCards(it)} marked as ordered" }) { c.repo.setWishlistOrdered(ids, System.currentTimeMillis()).also { stopSelecting() } } }, enabled = anyWanted) {
                             Icon(WishActionIcons.ordered, "Mark as ordered")
                         }
-                        IconButton(onClick = { undoable({ "$it card(s) marked as received" }) { c.repo.receiveWishlist(ids, toCollection).also { stopSelecting() } } }, enabled = anyWanted) {
+                        IconButton(onClick = { undoable({ "${nCards(it)} marked as received" }) { c.repo.receiveWishlist(ids, toCollection).also { stopSelecting() } } }, enabled = anyWanted) {
                             Icon(WishActionIcons.received, "Mark as received")
                         }
-                        IconButton(onClick = { undoable({ "$it card(s) deleted from the wishlist" }) { c.repo.deleteWishlistItems(ids).also { stopSelecting() } } }, enabled = ids.isNotEmpty()) {
+                        IconButton(onClick = { undoable({ "${nCards(it)} deleted from the wishlist" }) { c.repo.deleteWishlistItems(ids).also { stopSelecting() } } }, enabled = ids.isNotEmpty()) {
                             Icon(WishActionIcons.delete, "Delete")
                         }
                         IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, "More") }
@@ -291,12 +308,12 @@ fun CollectionScreen(nav: NavController) {
                             DropdownMenuItem(
                                 text = { Text("Back on the wishlist") }, leadingIcon = { Icon(WishActionIcons.back, null) },
                                 enabled = pickedWish.any { it.receivedAt != null },
-                                onClick = { more = false; undoable({ "$it card(s) back on the wishlist" }) { c.repo.unreceiveWishlist(ids).also { stopSelecting() } } },
+                                onClick = { more = false; undoable({ "${nCards(it)} back on the wishlist" }) { c.repo.unreceiveWishlist(ids).also { stopSelecting() } } },
                             )
                             DropdownMenuItem(
                                 text = { Text("Not ordered") }, leadingIcon = { Icon(Icons.Default.Clear, null) },
                                 enabled = pickedWish.any { it.orderedAt != null && it.receivedAt == null },
-                                onClick = { more = false; undoable({ "$it card(s) no longer marked as ordered" }) { c.repo.setWishlistOrdered(ids, null).also { stopSelecting() } } },
+                                onClick = { more = false; undoable({ "${nCards(it)} no longer marked as ordered" }) { c.repo.setWishlistOrdered(ids, null).also { stopSelecting() } } },
                             )
                             DropdownMenuItem(
                                 text = { Text("Share as a list") }, leadingIcon = { Icon(Icons.Default.Share, null) }, enabled = ids.isNotEmpty(),
@@ -395,7 +412,7 @@ fun CollectionScreen(nav: NavController) {
                                 enabled = wanted.any { it.item.orderedAt != null },
                                 onClick = {
                                     menu = false
-                                    undoable({ "$it card(s) marked as received" }) { c.repo.receiveWishlist(c.repo.orderedWishlistIds(), toCollection) }
+                                    undoable({ "${nCards(it)} marked as received" }) { c.repo.receiveWishlist(c.repo.orderedWishlistIds(), toCollection) }
                                 },
                             )
                             val anyOwned = wanted.any { (wishOwned[it.item.id]?.gotSince ?: 0) > 0 }
@@ -414,7 +431,7 @@ fun CollectionScreen(nav: NavController) {
                                 text = { Text("Clear received cards") },
                                 leadingIcon = { Icon(Icons.Default.DeleteSweep, null) },
                                 enabled = wishRows.any { it.item.receivedAt != null },
-                                onClick = { menu = false; undoable({ "$it received card(s) cleared" }) { c.repo.clearReceived() } },
+                                onClick = { menu = false; undoable({ "${nCards(it)} cleared" }) { c.repo.clearReceived() } },
                             )
                             DropdownMenuItem(
                                 text = { Text("Share the wishlist") },
@@ -493,7 +510,8 @@ fun CollectionScreen(nav: NavController) {
                 SmallFloatingActionButton(onClick = { nav.openScanner(addTarget) }) { Icon(Icons.Default.CameraAlt, "Scan cards") }
                 ExtendedFloatingActionButton(
                     onClick = { nav.openSearch(addTarget) },
-                    icon = { Icon(Icons.Default.Add, null) },
+                    expanded = addExpanded,
+                    icon = { Icon(Icons.Default.Add, "Add card") },
                     text = { Text("Add card", fontSize = 18.sp) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -535,7 +553,7 @@ fun CollectionScreen(nav: NavController) {
         val totalCards = shown.sumOf { it.item.quantity }
         val totalValue = shown.sumOf { (it.unitPrice(priceType) ?: 0.0) * it.item.quantity }
 
-        Column(Modifier.padding(pad)) {
+        Column(Modifier.padding(pad).nestedScroll(addShrinker)) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -609,22 +627,22 @@ fun CollectionScreen(nav: NavController) {
                 wish && wishRows.isEmpty() -> EmptyState(
                     "⭐",
                     "Your wishlist is empty",
-                    "Pick “Wishlist” and scan or search the cards you want. They get a ★ when someone offers them in a trade.",
+                    "Add the cards you want",
                 )
                 all.isEmpty() && !wish -> EmptyState(
                     "📦",
                     "No cards yet",
-                    "Tap the camera button and hold your cards in front of it, or “Add card” to find them by name. Cards from finished trades show up here too.",
+                    "Scan your cards, or add them by name",
                 )
                 shown.isEmpty() && (filter.isNotBlank() || !cardFilter.isEmpty) -> EmptyState(
                     "🔍",
                     "No cards match",
-                    "Try another search, or clear the filter.",
+                    "Try another search or filter",
                 )
                 shown.isEmpty() -> EmptyState(
                     "📒",
                     if (selected == Binder.UNSORTED) "No unsorted cards" else "This binder is empty",
-                    "Scan or search cards while this binder is open, send scanned cards here from the Scan tab, or move cards in from another binder.",
+                    "Add cards here, or move them in",
                 )
                 else -> {
                     // The wishlist's "Ordered" box on each card; null outside the wishlist, so no box shows.
@@ -816,7 +834,7 @@ fun CollectionScreen(nav: NavController) {
         val one = if (ids.size == 1) rows.orEmpty().firstOrNull { it.item.id == ids[0] }?.item else null
         val cards = one?.quantity ?: rows.orEmpty().filter { it.item.id in ids }.sumOf { it.item.quantity }
         MoveToBinderDialog(
-            if (one != null) "Move ${one.card.name}" else "Move $cards card(s)", one?.quantity ?: 1,
+            if (one != null) "Move ${one.card.name}" else "Move ${nCards(cards)}", one?.quantity ?: 1,
             onDismiss = { moving = null },
         ) { choice, copies ->
             moving = null
@@ -829,7 +847,7 @@ fun CollectionScreen(nav: NavController) {
                 joinAsk.ask(c.repo.joinCurrencies(joins)) { into ->
                     scope.launch {
                         val (n, undo) = if (partly) c.repo.moveCopies(one!!.id, binderId, copies, into) else c.repo.moveStacks(ids, binderId, into)
-                        if (n > 0 && snackbar.showUndo("Moved $n card(s) to ${binderName(binderId, c.db.binderDao().all())}")) undo()
+                        if (n > 0 && snackbar.showUndo("Moved ${nCards(n)} to ${binderName(binderId, c.db.binderDao().all())}")) undo()
                     }
                 }
             }
@@ -838,7 +856,7 @@ fun CollectionScreen(nav: NavController) {
     giving?.let { ids ->
         val one = if (ids.size == 1) rows.orEmpty().firstOrNull { it.item.id == ids[0] }?.item else null
         GiveInTradeDialog(
-            if (one != null) "Give ${one.card.name} in a trade" else "Give ${rows.orEmpty().filter { it.item.id in ids }.sumOf { it.item.quantity }} card(s) in a trade",
+            if (one != null) "Give ${one.card.name} in a trade" else "Give ${nCards(rows.orEmpty().filter { it.item.id in ids }.sumOf { it.item.quantity })} in a trade",
             one?.quantity ?: 1,
             onDismiss = { giving = null },
         ) { tradeId, copies ->
@@ -846,7 +864,7 @@ fun CollectionScreen(nav: NavController) {
             stopSelecting()
             scope.launch {
                 val (_, n, undo) = c.repo.stacksToTrade(ids, tradeId, if (one != null) copies else null)
-                if (snackbar.showUndo("Added $n card(s) to the trade")) undo()
+                if (snackbar.showUndo("Added ${nCards(n)} to the trade")) undo()
             }
         }
     }
@@ -857,7 +875,7 @@ fun CollectionScreen(nav: NavController) {
             val edit = Repository.StackEdit(condition, language, price, currency)
             scope.launch {
                 joinAsk.ask(c.repo.joinCurrencies(c.repo.editedStacks(ids, edit))) { into ->
-                    undoable({ "$it stack(s) changed" }) { c.repo.editStacks(ids, edit, into) }
+                    undoable({ "${nStacks(it)} changed" }) { c.repo.editStacks(ids, edit, into) }
                 }
             }
         }
@@ -866,7 +884,7 @@ fun CollectionScreen(nav: NavController) {
         DeleteStacksDialog(items, onDismiss = { deletingMany = null }) {
             deletingMany = null
             stopSelecting()
-            undoable({ "$it card(s) deleted" }) { c.repo.deleteStacks(items.map { it.id }) }
+            undoable({ "${nCards(it)} deleted" }) { c.repo.deleteStacks(items.map { it.id }) }
         }
     }
     if (arranging) {
@@ -900,7 +918,7 @@ fun CollectionScreen(nav: NavController) {
     receivingOwned?.let { got ->
         ReceiveOwnedDialog(got, onDismiss = { receivingOwned = null }) {
             receivingOwned = null
-            undoable({ "$it card(s) marked as received" }) { c.repo.receiveOwned() }
+            undoable({ "${nCards(it)} marked as received" }) { c.repo.receiveOwned() }
         }
     }
     JoinCurrencyDialog(joinAsk)

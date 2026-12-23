@@ -42,6 +42,12 @@ Open questions:
 
 ## Done
 
+### Design touch-ups (Poké Trader 1.22, released 2026-12-23)
+*Asked for on 2026-12-23* ("I would like you to review the design of the Pokémon app. Maybe think of some subtle
+improvements if you find any"); green light the same day. The tick on a picked card, the "Find a set" box, the verdict
+waiting for cards on both sides, readable greens/reds/oranges, tidier card tiles and card page, the shrinking
+"Add card" button, and explanations behind an ⓘ. The basic look (warm cream and red, big pictures) stays on purpose.
+
 ### TCGplayer price names (Poké Trader 1.21, released 2026-10-30)
 *From the weekly health check of 2026-10-30*: TCGdex renamed two TCGplayer price kinds ("1st-edition-holofoil",
 "unlimited-holofoil"), so old 1st edition and unlimited holos had no TCGplayer price. 1.21 reads the new and old names.

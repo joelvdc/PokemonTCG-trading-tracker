@@ -87,6 +87,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.AppContainer
 import com.poketrader.container
 import com.poketrader.data.AddResult
@@ -335,7 +336,7 @@ fun ScannerScreen(nav: NavController, target: CardTarget) {
                 Button(
                     onClick = { nav.safePopBackStack() },
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text(if (controller.added.isEmpty()) "Done" else "Done · ${controller.added.size} card(s)") }
+                ) { Text(if (controller.added.isEmpty()) "Done" else "Done · ${nCards(controller.added.size)}") }
             }
         },
     ) { pad ->
@@ -345,7 +346,7 @@ fun ScannerScreen(nav: NavController, target: CardTarget) {
                     CameraPreview(controller.analyzer, torch)
                 }
             } else {
-                EmptyState("📷", "Camera needed", "Allow the camera to scan cards, or use search instead.")
+                EmptyState("📷", "Camera needed", "Allow the camera, or search instead")
                 TextButton(onClick = { permLauncher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text("Allow camera")
                 }

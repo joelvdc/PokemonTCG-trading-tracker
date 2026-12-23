@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.poketrader.data.nCards
 import com.poketrader.data.CONDITIONS
 import com.poketrader.data.CollectionFilter
 import com.poketrader.data.Money
@@ -163,7 +164,7 @@ fun FilterDialog(
                         }
                     }
                 }
-                SearchField(setQuery, { setQuery = it }, "Find a set", Modifier.fillMaxWidth())
+                SearchField(setQuery, { setQuery = it }, "Find a set", Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface)
                 val q = setQuery.trim()
                 if (q.isNotEmpty()) {
                     sets.filter { (it.name.contains(q, true) || it.id.equals(q, true)) && it.id !in f.sets }.take(8).forEach { s ->
@@ -210,7 +211,7 @@ fun FilterDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(f) }) { Text("Show ${"%,d".format(count(f))} cards") } },
+        confirmButton = { TextButton(onClick = { onApply(f) }) { Text("Show ${nCards(count(f))}") } },
         dismissButton = {
             Row {
                 TextButton(onClick = { f = CollectionFilter(); minText = ""; maxText = "" }, enabled = !f.isEmpty) { Text("Clear") }

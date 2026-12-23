@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.Binder
 import com.poketrader.data.BinderChoice
@@ -127,7 +128,7 @@ fun MergeBinderDialog(from: Long, cardCount: Int, onDismiss: () -> Unit, onMerge
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 420.dp)) {
                 Text(
-                    "Move its $cardCount card(s) into:",
+                    "Move its ${nCards(cardCount)} into:",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (targets.isEmpty()) {
@@ -170,7 +171,7 @@ fun DeleteBinderDialog(binder: Binder, cardCount: Int, onDismiss: () -> Unit, on
         text = {
             Column {
                 if (cardCount > 0) {
-                    Text("It holds $cardCount card(s).", style = MaterialTheme.typography.bodyMedium)
+                    Text("It holds ${nCards(cardCount)}.", style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.fillMaxWidth().clickable { deleteCards = false }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = !deleteCards, onClick = { deleteCards = false })
                         Text("Keep the cards (move them to ${Binder.UNSORTED_NAME})")

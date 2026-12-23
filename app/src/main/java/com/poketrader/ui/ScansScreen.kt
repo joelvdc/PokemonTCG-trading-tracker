@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.BinderChoice
 import com.poketrader.data.CardTarget
@@ -98,7 +99,7 @@ fun ScansScreen(nav: NavController) {
                 SmallFloatingActionButton(onClick = { nav.openSearch(CardTarget.Scans) }) { Icon(Icons.Default.Search, "Search") }
                 ExtendedFloatingActionButton(
                     onClick = { nav.openScanner(CardTarget.Scans) },
-                    icon = { Icon(Icons.Default.CameraAlt, null) },
+                    icon = { Icon(Icons.Default.CameraAlt, "Scan cards") },
                     text = { Text("Scan cards", fontSize = 18.sp) },
                     expanded = all.isNullOrEmpty(),
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -115,7 +116,7 @@ fun ScansScreen(nav: NavController) {
                         ActionButton("Discard", Icons.Default.Delete, Modifier.weight(1f)) {
                             val ids = selectedIds
                             val n = selectedCount
-                            scope.launch { report("Discarded $n card(s)", c.repo.discardScans(ids)) }
+                            scope.launch { report("Discarded ${nCards(n)}", c.repo.discardScans(ids)) }
                         }
                     }
                 }
@@ -131,7 +132,7 @@ fun ScansScreen(nav: NavController) {
                 EmptyState(
                     "📷",
                     "Nothing scanned yet",
-                    "Scan a pile of cards here, then decide what to do with them: put them in a binder, add them to a trade, or throw them out of the list.",
+                    "Scan a pile, then choose where it goes",
                 )
             }
             return@Scaffold
@@ -215,7 +216,7 @@ fun ScansScreen(nav: NavController) {
                 val binderId = c.repo.resolve(choice)
                 val undo = c.repo.scansToCollection(ids, binderId, keep)
                 val name = choice.newName ?: binderName(binderId, c.db.binderDao().all())
-                report("Added $n card(s) to $name", undo)
+                report("Added ${nCards(n)} to $name", undo)
             }
         }
         ScanAction.TRADE -> ToTradeDialog(selectedCount, onDismiss = { action = null }) { tradeId, side, keep ->
@@ -246,7 +247,7 @@ private fun ToBinderDialog(count: Int, onDismiss: () -> Unit, onConfirm: (Binder
     var keep by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Put $count card(s) in the collection") },
+        title = { Text("Put ${nCards(count)} in the collection") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BinderPicker("Binder", choice, { choice = it }, suggestedName = "New cards ${Fmt.date(System.currentTimeMillis())}")
@@ -267,7 +268,7 @@ private fun ToTradeDialog(count: Int, onDismiss: () -> Unit, onConfirm: (tradeId
     var keep by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add $count card(s) to a trade") },
+        title = { Text("Add ${nCards(count)} to a trade") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text("Side", style = MaterialTheme.typography.labelLarge)

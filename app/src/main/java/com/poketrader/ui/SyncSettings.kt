@@ -70,16 +70,14 @@ fun SyncSection() {
     var confirmDisconnect by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Text("Sync with Nextcloud", style = MaterialTheme.typography.titleMedium)
-    Spacer(Modifier.height(4.dp))
+    InfoTitle(
+        "Sync with Nextcloud",
+        "Keeps your collection, binders, wishlist, trades, scans and preferences the same on both your phones, through your " +
+            "own Nextcloud. Prices and pictures aren't synced: each phone downloads those itself.\n\n" +
+            "Automatic syncs run when you open the app, shortly after a change, when you leave the app and every hour. " +
+            "On Wi-Fi only, they wait for Wi-Fi; “Sync now” always works.",
+    )
     if (!s.connected) {
-        Text(
-            "Keep your collection, binders, wishlist, trades, scans and preferences the same on both your phones, through your " +
-                "own Nextcloud. Prices and pictures aren't synced: each phone downloads those itself.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
         Button(onClick = { connecting = true }) { Text("Connect to Nextcloud") }
     } else {
         Text("Connected as ${s.user} on ${Uri.parse(s.server).host ?: s.server}")
@@ -116,13 +114,11 @@ fun SyncSection() {
         Spacer(Modifier.height(12.dp))
         SwitchRow(
             title = "Sync automatically",
-            body = "When you open the app, shortly after a change, when you leave the app and every hour.",
             checked = s.autoSync,
             onChange = c.sync::setAutoSync,
         )
         SwitchRow(
             title = "Only on Wi-Fi",
-            body = "Automatic syncs wait for Wi-Fi, so they don't use mobile data. “Sync now” always works.",
             checked = s.wifiOnly,
             enabled = s.autoSync,
             onChange = c.sync::setWifiOnly,

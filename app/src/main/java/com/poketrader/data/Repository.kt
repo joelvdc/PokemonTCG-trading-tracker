@@ -1001,7 +1001,7 @@ class Repository(
             _csvImportResult.value = try {
                 beforeCsvImport?.invoke()
                 val r = importCollectionCsv(readText(), defaultBinder) { done, total -> _csvImport.value = CsvImportProgress(done, total) }
-                "Imported ${r.imported} card(s)" + if (r.notFound > 0) " · ${r.notFound} not found" else ""
+                "Imported ${nCards(r.imported)}" + if (r.notFound > 0) " · ${r.notFound} not found" else ""
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

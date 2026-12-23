@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.AppContainer
 import com.poketrader.container
 import com.poketrader.data.CardRef
@@ -272,16 +273,16 @@ fun SearchScreen(nav: NavController, target: CardTarget, initialQuery: String?) 
                 }
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 h != null && h.isEmpty() && message == null ->
-                    if (all.isNullOrEmpty()) EmptyState("🔍", "No cards found", "Try another spelling.")
-                    else EmptyState("🔍", "No card with number $numberText", "Check the number at the bottom of the card, or try the other tab.")
+                    if (all.isNullOrEmpty()) EmptyState("🔍", "No cards found", "Try another spelling")
+                    else EmptyState("🔍", "No card with number $numberText", "Check the number, or try the other tab")
                 h != null -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(110.dp),
                     contentPadding = PaddingValues(8.dp),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            if (filter.isEmpty) "${h.size} card(s) — tap the one you have"
-                            else "${h.size} of ${all?.size ?: h.size} card(s) with number $numberText",
+                            if (filter.isEmpty) nCards(h.size)
+                            else "${h.size} of ${nCards(all?.size ?: h.size)} with number $numberText",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(4.dp),

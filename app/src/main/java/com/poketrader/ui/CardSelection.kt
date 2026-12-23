@@ -62,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.poketrader.data.nStacks
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.BinderChoice
 import com.poketrader.data.BinderOrder
@@ -159,9 +161,9 @@ fun SwipeBackground(spec: SwipeSpec, toRight: Boolean, modifier: Modifier = Modi
 
 /** The tick on a picked card. */
 @Composable
-fun PickedMark(modifier: Modifier = Modifier) {
+fun PickedMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 22.dp) {
     Icon(
-        Icons.Default.CheckCircle, "Selected", modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
+        Icons.Default.CheckCircle, "Selected", modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
         tint = MaterialTheme.colorScheme.primary,
     )
 }
@@ -263,7 +265,7 @@ fun EditStacksDialog(count: Int, onDismiss: () -> Unit, onSave: (condition: Stri
     val price = priceInput.amount?.takeIf { it >= 0 }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit $count stack(s)") },
+        title = { Text("Edit ${nStacks(count)}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Only what you change here is changed; the rest stays as each card has it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -285,9 +287,9 @@ fun DeleteStacksDialog(stacks: List<CollectionItem>, onDismiss: () -> Unit, onDe
     val copies = stacks.sumOf { it.quantity }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete $copies card(s)?") },
+        title = { Text("Delete ${nCards(copies)}?") },
         text = {
-            Text("${stacks.size} stack(s) leave your collection. A restore point (backup) is saved first, and “Undo” brings them back right after.")
+            Text("This takes ${nStacks(stacks.size)} out of your collection. A restore point (backup) is saved first, and “Undo” brings them back right after.")
         },
         confirmButton = { TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

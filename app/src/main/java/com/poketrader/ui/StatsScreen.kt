@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.poketrader.data.nCards
 import com.poketrader.container
 import com.poketrader.data.Binder
 import com.poketrader.data.CollectionJump
@@ -118,6 +119,17 @@ fun StatsScreen(nav: NavController) {
             TopAppBar(
                 title = { Text("Collection stats") },
                 navigationIcon = { IconButton(onClick = { nav.safePopBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    InfoButton(
+                        "Collection stats",
+                        "Tap a line to see those cards.\n\n" +
+                            "Price sources: Cardmarket is Europe's market, TCGplayer America's (English prints only).\n\n" +
+                            "Set completion: the different card numbers you own out of the set's official count; “+2” are secret rares beyond it.\n\n" +
+                            "Special Pokémon: ex, V, GX, Mega and the like, read from the card names.\n\n" +
+                            "Most collected Pokémon: by name, so Pikachu ex and Pikachu V count as Pikachu. Energy is left out.\n\n" +
+                            "Price of one card: cards without a price aren't counted.",
+                    )
+                },
             )
         },
     ) { pad ->
@@ -167,12 +179,12 @@ fun StatsContent(
         if (s.copies == 0) return@LazyColumn
         if (sources.isNotEmpty()) {
             item(key = "sources") {
-                Section("Value by price source", "Cardmarket is Europe's market, TCGplayer America's. TCGplayer has English prints only.") {
+                Section("Value by price source") {
                     SourceComparison(sources, Pricing.source, Pricing.usdPerEuro != null)
                 }
             }
             item(key = "gaps") {
-                Section("Europe or the US?", "The cards whose price differs most between Cardmarket and TCGplayer, over the copies you own.") {
+                Section("Europe or the US?") {
                     PriceGapList(gaps)
                 }
             }
@@ -187,36 +199,36 @@ fun StatsContent(
             }
         }
         item(key = "rarity") {
-            Section("Rarity", "Rarest first. Tap a line to see those cards.") { Bars(s.rarities, mode, keepOrder = true, limit = 8, onPick = show) }
+            Section("Rarity") { Bars(s.rarities, mode, keepOrder = true, limit = 8, onPick = show) }
         }
         item(key = "completion") {
-            Section("Set completion", "Different card numbers you own out of the set's official count; \"+2\" are secret rares beyond it.") {
+            Section("Set completion") {
                 Completion(s.completion, limit = 8, onPick = show)
             }
         }
         item(key = "eras") {
-            Section("Era", if (!erasLoaded) "The list of eras couldn't be loaded yet (it needs the internet once)." else "The series each card's set belongs to, oldest first.") {
+            Section("Era", if (erasLoaded) null else "Not loaded yet: needs the internet once") {
                 Bars(s.eras, mode, keepOrder = true, onPick = show)
             }
         }
         if (s.kinds.isNotEmpty()) {
-            item(key = "kinds") { Section("Special Pokémon", "ex, V, GX, Mega and the like, read from the card names.") { Bars(s.kinds, mode) {} } }
+            item(key = "kinds") { Section("Special Pokémon") { Bars(s.kinds, mode) {} } }
         }
         item(key = "pokemon") {
-            Section("Most collected Pokémon", "By name: Pikachu ex and Pikachu V count as Pikachu. Energy is left out.") {
+            Section("Most collected Pokémon") {
                 Bars(s.pokemon, mode, limit = 10, onPick = show)
             }
         }
-        item(key = "prices") { Section("Price of one card", "Cards without a price aren't counted.") { Bars(s.priceRanges, mode, keepOrder = true, onPick = show) } }
+        item(key = "prices") { Section("Price of one card") { Bars(s.priceRanges, mode, keepOrder = true, onPick = show) } }
         item(key = "sets") { Section("Top sets") { Bars(s.topSets, mode, limit = 8, onPick = show) } }
-        item(key = "versions") { Section("Version", "Normal, holo, reverse holo, special foils, stamps…") { Bars(s.versions, mode, limit = 8, onPick = show) } }
+        item(key = "versions") { Section("Version") { Bars(s.versions, mode, limit = 8, onPick = show) } }
         if (s.prints.size > 1) item(key = "prints") { Section("Print") { Bars(s.prints, mode, keepOrder = true, onPick = show) } }
         if (s.languages.size > 1) item(key = "languages") { Section("Language") { Bars(s.languages, mode, limit = 6, onPick = show) } }
         item(key = "conditions") { Section("Condition") { Bars(s.conditions, mode, keepOrder = true, onPick = show) } }
         if (binder == null && s.binders.size > 1) item(key = "binderValue") { Section("Binders") { Bars(s.binders, mode, onPick = show) } }
-        item(key = "added") { Section("Cards added", "The last 12 months." + if (mode == StatMode.VALUE && Money.display.currency != AppCurrency.EUR) " Values in ${Money.symbol}" else "") { Columns(s.added, mode) } }
+        item(key = "added") { Section("Cards added", if (mode == StatMode.VALUE && Money.display.currency != AppCurrency.EUR) "In ${Money.symbol}" else null) { Columns(s.added, mode) } }
         item(key = "valuable") {
-            Section("Most valuable", "Tap a card to open it.") { CardList(s.mostValuable, priceType, onOpen) }
+            Section("Most valuable") { CardList(s.mostValuable, priceType, onOpen) }
         }
     }
 }
@@ -238,12 +250,12 @@ private fun Overview(s: CollectionStatsResult, priceType: PriceType) {
             if (s.paidCopies > 0) {
                 val diff = s.paidNowWorth - s.paid
                 Text(
-                    "${s.paidCopies} card(s) with a purchase price: paid ${Fmt.money(s.paid)}, worth ${Fmt.money(s.paidNowWorth)} now (${Fmt.signedMoney(diff)})",
+                    "${nCards(s.paidCopies)}: paid ${Fmt.money(s.paid)}, worth ${Fmt.money(s.paidNowWorth)} (${Fmt.signedMoney(diff)})",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (s.unpriced > 0) {
-                Text("${s.unpriced} card(s) without a price", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${nCards(s.unpriced)} without a price", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

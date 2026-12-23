@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -208,8 +211,8 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                     }
 
                     // What you have: compact fields, two to a row.
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CompactBox("Quantity", Modifier.weight(1f)) {
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CompactBox("Quantity", Modifier.weight(1f).fillMaxHeight()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 StepButton(Icons.Default.Remove, "Less", v.quantity > 1) { v = v.copy(quantity = v.quantity - 1, move = minOf(v.move, v.quantity - 1).coerceAtLeast(1)) }
                                 Text("${v.quantity}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
@@ -219,11 +222,11 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                         val options = versions?.printings.orEmpty()
                         if (options.size > 1) {
                             CompactDropdown(
-                                "Version", selected, options, { it.variantLabel }, { selected = it }, Modifier.weight(1f),
+                                "Version", selected, options, { it.variantLabel }, { selected = it }, Modifier.weight(1f).fillMaxHeight(),
                                 menuLabel = { p -> "${p.variantLabel}  ${Fmt.money(com.poketrader.data.Pricing.unit(p, pricesOf(p, versions?.prices?.get(p.cardmarketId)).best(priceType)))}" },
                             )
                         } else {
-                            CompactBox("Version", Modifier.weight(1f)) {
+                            CompactBox("Version", Modifier.weight(1f).fillMaxHeight()) {
                                 Text(selected.variantLabel, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -250,13 +253,13 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                             { v = v.copy(language = it) }, Modifier.weight(1f),
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CompactTextField(
                             "Paid per card", paidInput.text, {
                                 paidInput.text = it
                                 v = v.copy(purchasePrice = paidInput.amount, purchaseCurrency = paidInput.code)
                             },
-                            Modifier.weight(0.46f), placeholder = "0.00", keyboardType = KeyboardType.Decimal,
+                            Modifier.weight(0.46f).fillMaxHeight(), placeholder = "0.00", keyboardType = KeyboardType.Decimal,
                             note = convertedHint(paidInput),
                         ) {
                             // The currency it was paid in, kept with the price (since 1.20).
@@ -266,7 +269,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                                 v = v.copy(purchasePrice = paidInput.amount, purchaseCurrency = paidInput.code)
                             }
                         }
-                        CompactTextField("Notes", v.notes ?: "", { v = v.copy(notes = it.ifBlank { null }) }, Modifier.weight(0.54f), placeholder = "Where from, condition…", singleLine = false)
+                        CompactTextField("Notes", v.notes ?: "", { v = v.copy(notes = it.ifBlank { null }) }, Modifier.weight(0.54f).fillMaxHeight(), placeholder = "Where from", singleLine = false)
                     }
                     val paid = paidInput.eur
                     if (paid != null && paid > 0 && now != null) {
@@ -431,7 +434,7 @@ private fun <T> CompactDropdown(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        CompactBox(label, Modifier.fillMaxWidth(), onClick = { open = true }, trailing = { Icon(Icons.Default.ArrowDropDown, null) }) {
+        CompactBox(label, Modifier.fillMaxWidth().fillMaxHeight(), onClick = { open = true }, trailing = { Icon(Icons.Default.ArrowDropDown, null) }) {
             Text(optionLabel(selected), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -459,7 +462,7 @@ private fun CompactTextField(
     /** Something at the end of the field, e.g. the currency button (since 1.20). */
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    CompactBox(label, modifier) {
+    CompactBox(label, modifier, trailing = trailing) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -475,7 +478,6 @@ private fun CompactTextField(
                         modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                     )
                 }
-                trailing?.invoke()
             }
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

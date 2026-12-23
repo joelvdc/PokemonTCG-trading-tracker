@@ -131,31 +131,24 @@ fun BackupsScreen(nav: NavController) {
             TopAppBar(
                 title = { Text("Backups") },
                 navigationIcon = { IconButton(onClick = { nav.safePopBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    InfoButton(
+                        "Backups",
+                        "A backup holds your collection, binders, trades, scanned cards, wishlist and settings, so you can go back to it if something goes wrong.\n\n" +
+                            "The app makes one each day when something changed, and before big changes: the first Nextcloud sync, CSV imports, deleting selected cards " +
+                            "and restoring a backup.\n\n" +
+                            "Kept: the latest ${BackupRetention.KEEP_LATEST} automatic backups and one per week for ${BackupRetention.KEEP_WEEKS} weeks. " +
+                            "Backups you make yourself stay until you delete them.\n\n" +
+                            "With Nextcloud sync, backups go to the “Backups” folder in your sync folder, where both your phones can use them. " +
+                            "Backups in a folder you pick on this phone stay when the app is uninstalled; those in the app's own storage don't.",
+                    )
+                },
             )
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "intro") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "A backup holds your collection, binders, trades, scanned cards, wishlist and settings, so you can go back to it if something goes wrong. " +
-                            "The app makes one each day when something changed, and before big changes: the first Nextcloud sync, CSV imports, deleting selected cards " +
-                            "and restoring a backup.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        if (onNextcloud) "Backups go to the “Backups” folder in your Nextcloud sync folder (“${syncStatus.folder.ifEmpty { "/" }}”), where both your phones can use them."
-                        else if (folder != null) "Backups are saved in the folder you picked on this phone."
-                        else "Backups are saved in the app's storage on this phone. They're lost if you uninstall the app: pick a folder below, or connect Nextcloud sync, to keep them safe.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "Kept: the latest ${BackupRetention.KEEP_LATEST} automatic backups and one per week for ${BackupRetention.KEEP_WEEKS} weeks. " +
-                            "Backups you make yourself stay until you delete them.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     (working ?: busy)?.let {
                         Text(it, color = MaterialTheme.colorScheme.primary)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -180,14 +173,13 @@ fun BackupsScreen(nav: NavController) {
                     if (onNextcloud) {
                         SwitchRow(
                             title = "Also keep backups on this phone",
-                            body = "Besides Nextcloud, in case it can't be reached when you need a backup.",
                             checked = alsoOnPhone,
                             onChange = { alsoOnPhone = it; c.backups.alsoOnPhone = it },
                         )
                     }
                     Text("Backups on this phone", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (folder == null) "In the app's storage." else "In the folder you picked (they stay when the app is uninstalled).",
+                        if (folder == null) "In the app's storage: lost if you uninstall the app" else "In the folder you picked",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
