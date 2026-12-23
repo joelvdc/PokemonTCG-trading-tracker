@@ -109,25 +109,14 @@ fun WishlistDialog(
                     QuantityStepper(item.quantity, { item = item.copy(quantity = it) })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Any version will do")
-                        Text(
-                            if (item.anyVariant) "Normal, reverse holo… all count" else "Only ${card.variantLabel.lowercase()} counts",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text("Any version will do", Modifier.weight(1f))
                     // A card added offline has no version yet to keep to.
                     Switch(checked = item.anyVariant, onCheckedChange = { item = item.copy(anyVariant = it) }, enabled = !row.item.isPending)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Ordered, on its way")
-                        Text(
-                            item.orderedAt?.let { "Ticked ${Fmt.date(it)}" } ?: "Tick it once you've bought it",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        item.orderedAt?.let { Text(Fmt.date(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     // Unticking and ticking again before saving keeps the date it was ticked on.
                     Checkbox(
@@ -139,11 +128,7 @@ fun WishlistDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Received")
-                        Text(
-                            item.receivedAt?.let { "Ticked ${Fmt.date(it)}" } ?: "Tick it once it has arrived",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        item.receivedAt?.let { Text(Fmt.date(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     Checkbox(
                         checked = item.receivedAt != null,
@@ -185,13 +170,16 @@ internal fun PriceAlertFields(item: WishlistItem, level: MoneyInput, alerts: Wis
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val a = alerts.alert
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Price alert", style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Price alert", style = MaterialTheme.typography.titleSmall)
+            InfoButton(
+                "Price alert",
+                "You get a notification when the card costs this much or less. Compared with ${PriceAlerts.basisLong(alerts.basis)}" +
+                    (if (item.anyVariant) " (the cheapest version)" else "") + ". Leave it empty for no alert. Ordered cards don't send alerts.",
+            )
+        }
         MoneyField(level, "Notify me at or below", Modifier.fillMaxWidth(), placeholder = "No alert", onChange = onLevel)
-        Text(
-            "Compared with ${PriceAlerts.basisLong(alerts.basis)}" + (if (item.anyVariant) " (the cheapest version)" else "") + ". Leave it empty for no alert.",
-            style = small, color = muted,
-        )
-        if (item.orderedAt != null && item.alertBelow != null) Text("Ordered cards don't send alerts.", style = small, color = muted)
+        if (item.orderedAt != null && item.alertBelow != null) Text("No alerts while ordered", style = small, color = muted)
         a?.price?.takeIf { a.basis == alerts.basis }?.let { p ->
             Text(
                 "Now: ${PriceAlerts.basisLabel(alerts.basis)} ${if (item.anyVariant) "from " else ""}${Fmt.money(p)}" +

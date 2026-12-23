@@ -42,6 +42,11 @@ Open questions:
 
 ## Done
 
+### Grouped settings (Poké Trader 1.23, released 2026-12-23)
+*Asked for on 2026-12-23* ("Maybe you could have grouped the settings into different groups, like the MTG app?"); green
+light the same day. The Settings tab lists seven groups with what each is set to; each opens its own page. The help texts
+left in the pop-up windows were shortened too.
+
 ### Design touch-ups (Poké Trader 1.22, released 2026-12-23)
 *Asked for on 2026-12-23* ("I would like you to review the design of the Pokémon app. Maybe think of some subtle
 improvements if you find any"); green light the same day. The tick on a picked card, the "Find a set" box, the verdict

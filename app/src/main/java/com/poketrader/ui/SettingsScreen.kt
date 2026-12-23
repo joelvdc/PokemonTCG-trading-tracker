@@ -4,7 +4,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedButton
 import com.poketrader.data.ReceivedClear
 import com.poketrader.data.SwipeAction
 import androidx.compose.foundation.clickable
@@ -32,6 +31,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Euro
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigation.NavController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.poketrader.BuildConfig
@@ -58,11 +73,122 @@ private val typeHelp = mapOf(
 /** What each Cardmarket price is, for the ⓘ. Since 1.22. */
 private val typeInfo = PriceType.entries.joinToString("\n\n") { t -> "${t.label}: ${typeHelp[t]}" }
 
+/**
+ * The groups of Settings (since 1.23): the Settings tab lists them, each with what it's set to now, and each opens its
+ * own page ("settings/<key>"). Backups opens its existing page.
+ */
+enum class SettingsCategory(val title: String, val icon: ImageVector, val route: String) {
+    PRICES("Prices", Icons.Default.Euro, "settings/prices"),
+    COLLECTION("Collection & trades", Icons.Default.Style, "settings/collection"),
+    WISHLIST("Wishlist", Icons.Default.Star, "settings/wishlist"),
+    SYNC("Sync", Icons.Default.CloudSync, "settings/sync"),
+    BACKUPS("Backups", Icons.Default.Restore, "backups"),
+    APPEARANCE("Appearance", Icons.Default.Palette, "settings/appearance"),
+    ABOUT("About", Icons.Default.Info, "settings/about"),
+    ;
+
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.route == "settings/$key" }
+    }
+}
+
+/** One short line per group with what it's set to now. */
 @Composable
-fun SettingsScreen(nav: androidx.navigation.NavController) {
+private fun settingsSummaries(): Map<SettingsCategory, String> {
     val c = LocalContext.current.container
     val priceType by c.settings.priceType.collectAsStateWithLifecycle()
+    val priceSource by c.settings.priceSource.collectAsStateWithLifecycle()
+    val currency by c.settings.currency.collectAsStateWithLifecycle()
     val tolerance by c.settings.tolerancePct.collectAsStateWithLifecycle()
+    val alertType by c.settings.alertPriceType.collectAsStateWithLifecycle()
+    val themeMode by c.settings.themeMode.collectAsStateWithLifecycle()
+    val sync by c.sync.status.collectAsStateWithLifecycle()
+    return mapOf(
+        SettingsCategory.PRICES to listOf(priceSource.label, priceType.label, currency.name).joinToString(" · "),
+        SettingsCategory.COLLECTION to "Fair trade ±$tolerance%",
+        SettingsCategory.WISHLIST to "Alerts on ${if (priceSource == PriceSource.CARDMARKET) alertType.label else priceSource.label}",
+        SettingsCategory.SYNC to when {
+            !sync.connected -> "Not connected"
+            sync.lastError != null -> "Last sync failed"
+            !sync.ready -> "Not synced yet"
+            else -> "Connected"
+        },
+        SettingsCategory.BACKUPS to if (c.backups.lastBackupAt == 0L) "No backup yet" else "Last backup: ${Fmt.dateTime(c.backups.lastBackupAt)}",
+        SettingsCategory.APPEARANCE to themeMode.label,
+        SettingsCategory.ABOUT to "Version ${BuildConfig.VERSION_NAME}",
+    )
+}
+
+@Composable
+fun SettingsScreen(nav: NavController) {
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { TopAppBar(title = { Text("Settings") }) },
+    ) { pad ->
+        SettingsCategoryList(settingsSummaries(), Modifier.padding(pad)) { nav.navigate(it.route) { launchSingleTop = true } }
+    }
+}
+
+/** The Settings tab: each group with its icon, name and current values. */
+@Composable
+internal fun SettingsCategoryList(summaries: Map<SettingsCategory, String>, modifier: Modifier = Modifier, onOpen: (SettingsCategory) -> Unit) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        SettingsCategory.entries.forEach { cat ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(cat) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(cat.icon, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(cat.title, style = MaterialTheme.typography.titleMedium)
+                    summaries[cat]?.let {
+                        Text(
+                            it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** One group's page, with the settings that used to sit in one long list (all unchanged). Since 1.23. */
+@Composable
+fun SettingsCategoryScreen(nav: NavController, cat: SettingsCategory) {
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(cat.title) },
+                navigationIcon = { IconButton(onClick = { nav.safePopBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            )
+        },
+    ) { pad ->
+        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            when (cat) {
+                SettingsCategory.PRICES -> PriceSettings()
+                SettingsCategory.COLLECTION -> CollectionSettings()
+                SettingsCategory.WISHLIST -> WishlistSettings()
+                SettingsCategory.SYNC -> SyncSection()
+                SettingsCategory.APPEARANCE -> AppearanceSettings()
+                SettingsCategory.ABOUT -> AboutApp()
+                SettingsCategory.BACKUPS -> {} // opens BackupsScreen
+            }
+        }
+    }
+}
+
+@Composable
+private fun PriceSettings() {
+    val c = LocalContext.current.container
+    val priceType by c.settings.priceType.collectAsStateWithLifecycle()
+    val priceSource by c.settings.priceSource.collectAsStateWithLifecycle()
+    val sourceStatus by c.priceSources.status.collectAsStateWithLifecycle()
+    val currency by c.settings.currency.collectAsStateWithLifecycle()
+    val rates by c.exchangeRates.rates.collectAsStateWithLifecycle()
     val lastFetch by c.settings.lastPriceFetch.collectAsStateWithLifecycle()
     val guideDate by c.settings.priceGuideDate.collectAsStateWithLifecycle()
     val count by c.prices.count.collectAsStateWithLifecycle(0)
@@ -72,145 +198,135 @@ fun SettingsScreen(nav: androidx.navigation.NavController) {
     val catalogFetched by c.settings.catalogFetchedAt.collectAsStateWithLifecycle()
     val autoUpdate by c.settings.autoUpdate.collectAsStateWithLifecycle()
     val wifiOnly by c.settings.wifiOnly.collectAsStateWithLifecycle()
-    val themeMode by c.settings.themeMode.collectAsStateWithLifecycle()
-    val priceSource by c.settings.priceSource.collectAsStateWithLifecycle()
-    val sourceStatus by c.priceSources.status.collectAsStateWithLifecycle()
-    val currency by c.settings.currency.collectAsStateWithLifecycle()
-    val rates by c.exchangeRates.rates.collectAsStateWithLifecycle()
-    val alertType by c.settings.alertPriceType.collectAsStateWithLifecycle()
-    val receivedClear by c.settings.receivedClear.collectAsStateWithLifecycle()
-    val toCollection by c.settings.receivedToCollection.collectAsStateWithLifecycle()
+
+    PriceSourceSection(priceSource, sourceStatus, c.settings::setPriceSource)
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    InfoTitle(
+        if (priceSource == PriceSource.CARDMARKET) "Price used for valuing cards" else "Cardmarket price",
+        (if (priceSource == PriceSource.CARDMARKET) "" else "Used for cards TCGplayer has no price for (shown with ≈), and in the comparisons.\n\n") + typeInfo,
+    )
+    PriceType.entries.forEach { t ->
+        Row(
+            Modifier.fillMaxWidth().clickable { c.settings.setPriceType(t) }.padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = t == priceType, onClick = { c.settings.setPriceType(t) })
+            Text(t.label)
+        }
+    }
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    CurrencySection(currency, rates, c.settings::setCurrency)
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    InfoTitle(
+        "Cardmarket data",
+        "Prices update once a day (about 15 MB) and Cardmarket's card list once a week (about 14 MB), when you open the app and in the background. " +
+            "On Wi-Fi only, automatic updates wait for Wi-Fi; “Update now” always works.\n\n" +
+            "The card list is used to check TCGdex's links to Cardmarket, so cards TCGdex doesn't link (or links to the wrong card) still get a price.\n\n" +
+            "Cards already in a trade keep the price they had when added: use “Refresh prices” in the trade to update them.",
+    )
+    Text("Price guide date: ${formatGuideDate(guideDate)}")
+    Text("Products with prices: $count")
+    Text("Prices downloaded: ${if (lastFetch == 0L) "never" else Fmt.dateTime(lastFetch)}")
+    Text("Card list: ${if (catalogCount == 0) "not downloaded yet" else "$catalogCount cards, downloaded ${Fmt.dateTime(catalogFetched)}"}")
+    listOf(state, catalogState).forEach { s ->
+        when (s) {
+            is PriceUpdateState.Running -> Text(s.message, color = MaterialTheme.colorScheme.primary)
+            is PriceUpdateState.Failed -> Text("Last update failed: ${s.message}", color = MaterialTheme.colorScheme.error)
+            PriceUpdateState.Idle -> {}
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Button(
+        onClick = { c.appScope.launch { c.updater.updateNow() } },
+        enabled = state !is PriceUpdateState.Running && catalogState !is PriceUpdateState.Running && !sourceStatus.running,
+    ) { Text("Update now") }
+    Spacer(Modifier.height(12.dp))
+    SwitchRow(
+        title = "Update automatically",
+        checked = autoUpdate,
+        onChange = { c.settings.setAutoUpdate(it); c.updater.schedule() },
+    )
+    SwitchRow(
+        title = "Only on Wi-Fi",
+        checked = wifiOnly,
+        enabled = autoUpdate,
+        onChange = { c.settings.setWifiOnly(it); c.updater.schedule() },
+    )
+}
+
+@Composable
+private fun CollectionSettings() {
+    val c = LocalContext.current.container
+    val tolerance by c.settings.tolerancePct.collectAsStateWithLifecycle()
     val swipeRight by c.settings.swipeRight.collectAsStateWithLifecycle()
     val swipeLeft by c.settings.swipeLeft.collectAsStateWithLifecycle()
+
+    SwipeSection(swipeRight, swipeLeft, c.settings::setSwipe)
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    InfoTitle("Fair trade margin: ±$tolerance%", "Trades whose sides differ by no more than this are shown as fair.")
+    Slider(
+        value = tolerance.toFloat(),
+        onValueChange = { c.settings.setTolerance(it.roundToInt()) },
+        valueRange = 0f..20f,
+        steps = 19,
+    )
+}
+
+@Composable
+private fun WishlistSettings() {
+    val c = LocalContext.current.container
+    val priceSource by c.settings.priceSource.collectAsStateWithLifecycle()
+    val alertType by c.settings.alertPriceType.collectAsStateWithLifecycle()
+    val autoUpdate by c.settings.autoUpdate.collectAsStateWithLifecycle()
+    val receivedClear by c.settings.receivedClear.collectAsStateWithLifecycle()
+    val toCollection by c.settings.receivedToCollection.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var notificationsAllowed by remember { mutableStateOf(c.wishWatch.notifier.allowed()) }
     val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { notificationsAllowed = c.wishWatch.notifier.allowed() }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopAppBar(title = { Text("Settings") }) },
-    ) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            PriceSourceSection(priceSource, sourceStatus, c.settings::setPriceSource)
+    WishlistAlertsSection(priceSource, alertType, autoUpdate, notificationsAllowed, onAllow = {
+        if (android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        else context.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }) { t -> c.settings.setAlertPriceType(t); c.wishWatch.checkSoon(c.appScope) }
 
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            InfoTitle(
-                if (priceSource == PriceSource.CARDMARKET) "Price used for valuing cards" else "Cardmarket price",
-                (if (priceSource == PriceSource.CARDMARKET) "" else "Used for cards TCGplayer has no price for (shown with ≈), and in the comparisons.\n\n") + typeInfo,
-            )
-            PriceType.entries.forEach { t ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { c.settings.setPriceType(t) }.padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = t == priceType, onClick = { c.settings.setPriceType(t) })
-                    Text(t.label)
-                }
-            }
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    ReceivedCardsSection(receivedClear, toCollection, c.settings::setReceivedClear, c.settings::setReceivedToCollection)
+}
 
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            CurrencySection(currency, rates, c.settings::setCurrency)
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            Text("Appearance", style = MaterialTheme.typography.titleMedium)
-            com.poketrader.data.ThemeMode.entries.forEach { m ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { c.settings.setThemeMode(m) }.padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = m == themeMode, onClick = { c.settings.setThemeMode(m) })
-                    Text(m.label)
-                }
-            }
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            SwipeSection(swipeRight, swipeLeft, c.settings::setSwipe)
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            WishlistAlertsSection(priceSource, alertType, autoUpdate, notificationsAllowed, onAllow = {
-                if (android.os.Build.VERSION.SDK_INT >= 33) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                else context.startActivity(
-                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                )
-            }) { t -> c.settings.setAlertPriceType(t); c.wishWatch.checkSoon(c.appScope) }
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            ReceivedCardsSection(receivedClear, toCollection, c.settings::setReceivedClear, c.settings::setReceivedToCollection)
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            InfoTitle("Fair trade margin: ±$tolerance%", "Trades whose sides differ by no more than this are shown as fair.")
-            Slider(
-                value = tolerance.toFloat(),
-                onValueChange = { c.settings.setTolerance(it.roundToInt()) },
-                valueRange = 0f..20f,
-                steps = 19,
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            InfoTitle(
-                "Cardmarket data",
-                "Prices update once a day (about 15 MB) and Cardmarket's card list once a week (about 14 MB), when you open the app and in the background. " +
-                    "On Wi-Fi only, automatic updates wait for Wi-Fi; “Update now” always works.\n\n" +
-                    "The card list is used to check TCGdex's links to Cardmarket, so cards TCGdex doesn't link (or links to the wrong card) still get a price.\n\n" +
-                    "Cards already in a trade keep the price they had when added: use “Refresh prices” in the trade to update them.",
-            )
-            Text("Price guide date: ${formatGuideDate(guideDate)}")
-            Text("Products with prices: $count")
-            Text("Prices downloaded: ${if (lastFetch == 0L) "never" else Fmt.dateTime(lastFetch)}")
-            Text("Card list: ${if (catalogCount == 0) "not downloaded yet" else "$catalogCount cards, downloaded ${Fmt.dateTime(catalogFetched)}"}")
-            listOf(state, catalogState).forEach { s ->
-                when (s) {
-                    is PriceUpdateState.Running -> Text(s.message, color = MaterialTheme.colorScheme.primary)
-                    is PriceUpdateState.Failed -> Text("Last update failed: ${s.message}", color = MaterialTheme.colorScheme.error)
-                    PriceUpdateState.Idle -> {}
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { c.appScope.launch { c.updater.updateNow() } },
-                enabled = state !is PriceUpdateState.Running && catalogState !is PriceUpdateState.Running && !sourceStatus.running,
-            ) { Text("Update now") }
-            Spacer(Modifier.height(12.dp))
-            SwitchRow(
-                title = "Update automatically",
-                checked = autoUpdate,
-                onChange = { c.settings.setAutoUpdate(it); c.updater.schedule() },
-            )
-            SwitchRow(
-                title = "Only on Wi-Fi",
-                checked = wifiOnly,
-                enabled = autoUpdate,
-                onChange = { c.settings.setWifiOnly(it); c.updater.schedule() },
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            SyncSection()
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            Text("Backups", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (c.backups.lastBackupAt == 0L) "No backup yet" else "Last backup: ${Fmt.dateTime(c.backups.lastBackupAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { nav.navigate("backups") }) { Text("Backups and restore…") }
-
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            InfoTitle(
-                "About",
-                "Card data and pictures come from TCGdex (tcgdex.net), prices from Cardmarket's public daily Pokémon price guide and TCGplayer. " +
-                    "All are looked up live, so new expansions show up without updating the app.",
-            )
-            Text(
-                "Unofficial fan app, not affiliated with Nintendo, The Pokémon Company, TCGdex or Cardmarket.\n\nVersion ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+@Composable
+private fun AppearanceSettings() {
+    val c = LocalContext.current.container
+    val themeMode by c.settings.themeMode.collectAsStateWithLifecycle()
+    com.poketrader.data.ThemeMode.entries.forEach { m ->
+        Row(
+            Modifier.fillMaxWidth().clickable { c.settings.setThemeMode(m) }.padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = m == themeMode, onClick = { c.settings.setThemeMode(m) })
+            Text(m.label)
         }
     }
+}
+
+@Composable
+private fun AboutApp() {
+    Text("Version ${BuildConfig.VERSION_NAME}")
+    Text("Cards and pictures: TCGdex")
+    Text("Prices: Cardmarket, TCGplayer")
+    Spacer(Modifier.height(12.dp))
+    Text(
+        "Unofficial fan app, not affiliated with Nintendo, The Pokémon Company, TCGdex or Cardmarket.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Settings → Swiping cards in the collection: what a swipe to the right and to the left does. Since 1.20. */

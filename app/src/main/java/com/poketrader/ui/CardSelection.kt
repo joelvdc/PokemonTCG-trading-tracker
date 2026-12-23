@@ -240,7 +240,6 @@ fun GiveInTradeDialog(title: String, maxCopies: Int, onDismiss: () -> Unit, onAd
         title = { Text(title) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                Text("They go on the “I give” side.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 RadioRow("New trade", tradeId == null) { tradeId = null }
                 open.forEach { t -> RadioRow(t.partner.ifBlank { "Trade · ${Fmt.dateTime(t.createdAt)}" }, tradeId == t.id) { tradeId = t.id } }
                 if (maxCopies > 1) {
@@ -268,7 +267,6 @@ fun EditStacksDialog(count: Int, onDismiss: () -> Unit, onSave: (condition: Stri
         title = { Text("Edit ${nStacks(count)}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Only what you change here is changed; the rest stays as each card has it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 DropdownSelector("Condition", condition, listOf<String?>(null) + CONDITIONS.map { it.first }, { code -> code?.let { k -> CONDITIONS.first { it.first == k }.let { "${it.second} (${it.first})" } } ?: "Keep as they are" }, { condition = it }, Modifier.fillMaxWidth())
                 DropdownSelector("Language", language, listOf<String?>(null) + LANGUAGES.map { it.first }, { code -> code?.let { k -> LANGUAGES.firstOrNull { it.first == k }?.second ?: k } ?: "Keep as they are" }, { language = it }, Modifier.fillMaxWidth())
                 MoneyField(priceInput, "What you paid per card", Modifier.fillMaxWidth(), placeholder = "Keep as they are")
@@ -289,7 +287,7 @@ fun DeleteStacksDialog(stacks: List<CollectionItem>, onDismiss: () -> Unit, onDe
         onDismissRequest = onDismiss,
         title = { Text("Delete ${nCards(copies)}?") },
         text = {
-            Text("This takes ${nStacks(stacks.size)} out of your collection. A restore point (backup) is saved first, and “Undo” brings them back right after.")
+            Text("You can undo this right after. A backup is saved first.")
         },
         confirmButton = { TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
@@ -305,8 +303,7 @@ fun ReceiveOwnedDialog(got: List<Pair<WishlistItem, Int>>, onDismiss: () -> Unit
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "These wishlist cards are in your collection now (more copies than when you added them). They move to Received; " +
-                        "nothing is added to the collection, they're already there.",
+                    "They move to Received. Your collection stays the same.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HorizontalDivider()
@@ -356,10 +353,6 @@ fun ArrangeBindersDialog(keys: List<String>, label: (String) -> String, onDismis
         title = { Text("Arrange binders") },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                Text(
-                    "The order of the bar above the collection, and of the binder lists. “All” always comes first.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 order.forEachIndexed { i, k ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(label(k), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

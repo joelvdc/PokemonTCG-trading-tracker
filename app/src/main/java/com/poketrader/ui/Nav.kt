@@ -143,6 +143,9 @@ fun AppNav() {
             composable("collection") { CollectionScreen(nav) }
             composable("scans") { ScansScreen(nav) }
             composable("settings") { SettingsScreen(nav) }
+            composable("settings/{cat}") { e ->
+                SettingsCategory.of(e.arguments?.getString("cat"))?.let { SettingsCategoryScreen(nav, it) }
+            }
             composable("value") { ValueScreen(nav) }
             composable("stats") { StatsScreen(nav) }
             composable("backups") { BackupsScreen(nav) }

@@ -68,7 +68,17 @@ fun SortDialog(initial: SortSpec, onDismiss: () -> Unit, onSave: (SortSpec) -> U
     val otherSource = Pricing.source.takeIf { it != PriceSource.CARDMARKET }?.label
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sort") },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sort", Modifier.weight(1f))
+                InfoButton(
+                    "Sort",
+                    "Change in % and in money: Cardmarket's trend price against its 30-day average, for one copy" +
+                        (if (otherSource != null) " (also while $otherSource is your price source, which has no history)" else "") +
+                        ". Cards without a 30-day average go last.",
+                )
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -100,15 +110,6 @@ fun SortDialog(initial: SortSpec, onDismiss: () -> Unit, onSave: (SortSpec) -> U
                         Spacer(Modifier.width(6.dp))
                         Text("Add a level")
                     }
-                }
-                if (levels.any { it.field.isChange }) {
-                    Text(
-                        "The change is Cardmarket's trend price against its 30-day average, for one copy" +
-                            (if (otherSource != null) " (also while $otherSource is your price source, which has no history)" else "") +
-                            ". Cards without a 30-day average go last.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         },

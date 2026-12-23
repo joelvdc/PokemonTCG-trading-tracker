@@ -289,10 +289,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                             Modifier.fillMaxWidth().clickable { c.settings.setCardOthersOpen(!othersOpen) }.padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("You also own ${others.sumOf { it.item.quantity }} more ${item.card.name}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("Tap a card to open it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                            Text("You also own ${others.sumOf { it.item.quantity }} more ${item.card.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(if (othersOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (othersOpen) "Show fewer" else "Show all")
                         }
                         Column {

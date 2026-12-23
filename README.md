@@ -19,11 +19,14 @@ this page's releases and tells you when there's a new version. Tap the badge abo
 `https://github.com/joelvdc/PokemonTCG-trading-tracker` in Obtainium by hand). When it asks which file to install,
 pick `PokeTrader-<version>.apk`, or the `-universal` one if that won't install.
 
-**By hand:** download `PokeTrader-1.22.apk` from the [latest release](https://github.com/joelvdc/PokemonTCG-trading-tracker/releases/latest),
+**By hand:** download `PokeTrader-1.23.apk` from the [latest release](https://github.com/joelvdc/PokemonTCG-trading-tracker/releases/latest),
 open it on the phone and allow "install unknown apps" for your browser or file manager when asked. It's built for
 64-bit ARM phones (practically every phone from the last ~6 years). If it refuses to install, use
-`PokeTrader-1.22-universal.apk` instead (bigger, runs on any device). Updates install over the old version and keep
+`PokeTrader-1.23-universal.apk` instead (bigger, runs on any device). Updates install over the old version and keep
 your cards.
+
+**Settings** (grouped since 1.23): Prices, Collection & trades, Wishlist, Sync, Backups, Appearance and About. The list
+shows what each is set to; tap one to change it.
 
 **ⓘ buttons** (since 1.22): the screens keep to short labels; tap the ⓘ next to a title (Settings, value, stats, backups)
 for the explanation.
@@ -48,7 +51,7 @@ that become the same are combined), **Share as a list**, **Copy as a list** and 
 undone right after.
 
 **Swiping cards** (list and compact views): **swipe right = Move to binder…**, **swipe left = Add to a trade…** by
-default; for a stack of several copies, the window asks how many. Settings → **Swiping cards in the collection** sets
+default; for a stack of several copies, the window asks how many. Settings → Collection & trades → **Swiping cards in the collection** sets
 each direction to: move to binder, add to a trade, one copy more, one copy less, add to the wishlist, or nothing.
 Every swipe can be undone.
 
@@ -115,7 +118,7 @@ card (or in its window) once you've bought it. A received card stays in Received
 counts as wanted (no ★ in trades, no price alerts). Swiped right in Received, it goes into the collection: a window asks
 the version, condition, language, copies, binder and what you paid. **Swipe left** to delete. Every swipe can be undone.
 The ⋮ menu has **Mark all ordered cards as received**, **Mark the cards I now own as received** (cards you got more copies
-of since adding them; shown in a list first) and **Clear received cards**. Settings → **Received wishlist cards** clears
+of since adding them; shown in a list first) and **Clear received cards**. Settings → Wishlist → **Received wishlist cards** clears
 them by themselves after 1, 3, 6 or 12 months, and can add received cards to Unsorted right away. Press and hold to
 select several (Ordered, Received, Delete, Back on the wishlist…).
 
@@ -124,7 +127,7 @@ currency you typed). When the card costs that much or less you get one notificat
 only comes after the price has been above your level again, or when you change the level. "Any version" cards are
 compared at their cheapest version. Prices are checked after each price update (when the app opens, and every few hours
 in the background, so "Update automatically" must be on); Android 13 and later ask once whether Poké Trader may send
-notifications. Settings → **Wishlist price alerts** chooses Cardmarket's price for alerts: lowest listing (the default),
+notifications. Settings → Wishlist → **Wishlist price alerts** chooses Cardmarket's price for alerts: lowest listing (the default),
 trend, or an average. The wishlist shows each card's level under it ("🔔 €0.67 ✓" once reached). Each phone checks and
 notifies by itself.
 
@@ -133,14 +136,14 @@ notifies by itself.
 you're online"; its set, number and picture are filled in once the phone is back online.
 
 ## Sync between phones
-Settings → **Sync with Nextcloud** (since 1.20) keeps the collection, binders, wishlist, trades, scans and settings the
+Settings → Sync → **Sync with Nextcloud** (since 1.20) keeps the collection, binders, wishlist, trades, scans and settings the
 same on your phones, using a file (`sync.json.gz`) in a folder of your own [Nextcloud](https://nextcloud.com/). Prices
 and pictures aren't synced; each phone downloads those itself.
 - **Connect:** enter your server address and log in in the browser; the app gets its own app password, which you can
   revoke in Nextcloud (Settings → Security). An app password made by hand works too. Disconnecting removes the app's
   app password and leaves your data where it is.
 - **Folder:** after logging in you pick the folder for the sync file: browse your Nextcloud folders, make a new one, or
-  keep the usual "Poké Trader". Pick the same folder on both phones, and not MTG Trader's. Settings → Folder →
+  keep the usual "Poké Trader". Pick the same folder on both phones, and not MTG Trader's. Settings → Sync → Folder →
   **Change** moves syncing to another folder (the old file stays where it was).
 - **First sync:** if both the phone and Nextcloud already hold data, you choose: merge both, use the Nextcloud copy, or
   start from this phone. A restore point is made first.
@@ -173,7 +176,7 @@ binder** or **to a trade**, or **discard** them.
 While scanning, every card that's added shows up in a list under the camera with its price, the newest on top (the list
 jumps back to it each time a card is added): **+** adds another copy,
 the undo arrow takes it back, and tapping it lets you change the version, condition, language and **number of copies**.
-Prices follow the price type chosen in Settings. Every card window has **Other printing…**, which shows all printings
+Prices follow the price type chosen in Settings → Prices. Every card window has **Other printing…**, which shows all printings
 of the card (other sets, promos, numbers) as pictures to pick from.
 Turn **Auto-add** off to confirm each recognised card with an "Add" button first.
 
@@ -198,14 +201,14 @@ reverse holo" set it by hand, as before.
   product id in TCGdex; reverse holos use the guide's "holo" price columns.
 - **TCGplayer** (since 1.16): TCGplayer's market prices in US dollars come with TCGdex's card data (refreshed daily for
   the cards you have, one card at a time, with a progress bar above the tabs; a failed try waits a few hours before the
-  next; and whenever TCGdex sends a card). Settings → **Price source** picks Cardmarket
+  next; and whenever TCGdex sends a card). Settings → Prices → **Price source** picks Cardmarket
   or TCGplayer to value your cards (collection total, sorting, filters, trades). TCGplayer has one price per version, for
   English prints: normal, holo, reverse holo and 1st edition (1.21 reads the price names TCGdex switched to in
   October 2026, so old holos have one again; while TCGdex sends none, the app keeps the prices it has). Stamped,
   special-pattern, other-print and jumbo versions
   and Japanese prints keep Cardmarket's price, shown with "≈". The value screen (with a chart per source from 1.16 on),
   the stats ("Value by price source", "Europe or the US?") and each card's page compare both. Kept on the phone only.
-- **Currency:** prices are in euros (Cardmarket's). Settings → **Currency** shows them in Danish kroner or US dollars
+- **Currency:** prices are in euros (Cardmarket's). Settings → Prices → **Currency** shows them in Danish kroner or US dollars
   instead, converted with the [European Central Bank's daily rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
   (downloaded twice a day at most, kept for offline use). Purchase and agreed prices you type are in that currency too;
   the app keeps them in euros, which is also what CSV files get. The value-over-time chart is converted at today's rate.
@@ -217,7 +220,7 @@ reverse holo" set it by hand, as before.
   TCGdex has for the card as a whole. Stamped versions are separate products on Cardmarket, except for cards that only
   exist stamped (e.g. the Wizards promos handed out with the first movie, "1st Movie" / "1st Movie inverted" stamp):
   those use the card's one Cardmarket product. Japanese cards (Japanese names) can't be matched this way.
-- **Updates:** automatic by default (on opening the app and in the background); Settings can turn them off or limit
+- **Updates:** automatic by default (on opening the app and in the background); Settings → Prices can turn them off or limit
   them to Wi-Fi. "Update now" always runs.
 - **Pokémon TCG Pocket** (the phone game) cards are in TCGdex too; they're filtered out everywhere since they don't
   exist on paper.
