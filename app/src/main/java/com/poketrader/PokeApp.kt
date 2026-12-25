@@ -104,6 +104,15 @@ class AppContainer(context: Context) {
         val source0 = settings.priceSource.value
         com.poketrader.data.Pricing.source = source0
         appScope.launch { settings.priceSource.dropWhile { it == source0 }.collect { com.poketrader.data.Pricing.source = it } }
+        // What a copy counts for by its condition (since 1.24): the percentages while the setting is on, else nothing.
+        val pcts = { on: Boolean, p: Map<String, Int> -> p.takeIf { on } }
+        val pcts0 = pcts(settings.conditionAdjust.value, settings.conditionPcts.value)
+        com.poketrader.data.Pricing.conditionPct = pcts0
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(settings.conditionAdjust, settings.conditionPcts, pcts)
+                .dropWhile { it == pcts0 }
+                .collect { com.poketrader.data.Pricing.conditionPct = it }
+        }
         val usd = { r: com.poketrader.data.ExchangeRates? -> r?.perEuro?.get("USD") }
         val usd0 = usd(exchangeRates.rates.value)
         com.poketrader.data.Pricing.usdPerEuro = usd0

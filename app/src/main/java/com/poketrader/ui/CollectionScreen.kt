@@ -532,7 +532,7 @@ fun CollectionScreen(nav: NavController) {
             source.filter { r -> wish || selected == null || r.item.binderId == selected }
         }
         // Sorting and filtering by value follow the price source and its prices (since 1.16).
-        val pricing = listOf(com.poketrader.data.Pricing.source, com.poketrader.data.Pricing.tcgplayer, com.poketrader.data.Pricing.usdPerEuro)
+        val pricing = listOf(com.poketrader.data.Pricing.conditionPct, com.poketrader.data.Pricing.source, com.poketrader.data.Pricing.tcgplayer, com.poketrader.data.Pricing.usdPerEuro)
         val shown = remember(inView, filter, cardFilter, sort, priceType, pricing) {
             val f = filter.trim()
             inView.filter { r ->
@@ -715,15 +715,16 @@ fun CollectionScreen(nav: NavController) {
                         val price = row.unitPrice(priceType)
                         when (view) {
                             CollectionView.LIST -> SwipeRow(right, left, enabled = !selecting) {
-                                CollectionListRow(row, price, footnote(row), noteOf(row), ordered, { setOrdered(row, it) }, isPicked, { startPicking(row) }, click)
+                                CollectionListRow(row, price, row.conditionNote(priceType), footnote(row), noteOf(row), ordered, { setOrdered(row, it) }, isPicked, { startPicking(row) }, click)
                             }
                             CollectionView.COMPACT -> SwipeRow(right, left, enabled = !selecting) {
-                                CompactRow(row, price, footnote(row), noteOf(row), ordered, { setOrdered(row, it) }, isPicked, { startPicking(row) }, click)
+                                CompactRow(row, price, row.conditionNote(priceType), footnote(row), noteOf(row), ordered, { setOrdered(row, it) }, isPicked, { startPicking(row) }, click)
                             }
                             // Picture tiles are too small to swipe: a long press selects.
                             CollectionView.CARDS -> CardTile(
                                 card = row.item.card,
                                 price = price,
+                                conditionNote = row.conditionNote(priceType),
                                 quantity = row.item.quantity,
                                 language = row.item.language,
                                 trend = row.trend,
@@ -979,6 +980,8 @@ private fun barLabel(key: String, binders: List<Binder>): String = when (key) {
 private fun CollectionListRow(
     row: CollectionRow,
     price: Double?,
+    /** "EX 85%" when [price] was lowered for the condition. */
+    condition: String?,
     binder: String?,
     note: String?,
     ordered: Boolean?,
@@ -1020,7 +1023,7 @@ private fun CollectionListRow(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     variantBadge(card)?.let { Tag(it, HoloColor, Color.White) }
                     if (item.language.isNotBlank() && item.language != "EN") Tag(item.language, Color(0xFFBC002D), Color.White)
-                    if (item.condition.isNotBlank() && item.condition != "NM") Tag(item.condition)
+                    if (item.condition.isNotBlank() && item.condition != "NM") Tag(condition ?: item.condition)
                     binder?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -1042,6 +1045,8 @@ private fun CollectionListRow(
 private fun CompactRow(
     row: CollectionRow,
     price: Double?,
+    /** "EX 85%" when [price] was lowered for the condition. */
+    condition: String?,
     binder: String?,
     note: String?,
     ordered: Boolean?,
@@ -1059,7 +1064,7 @@ private fun CompactRow(
             Text(card.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                listOfNotNull(card.setName, "#${card.numberLabel}".takeIf { card.localId.isNotBlank() }, variantBadge(card), item.language.takeIf { it.isNotBlank() && it != "EN" }, binder, note).joinToString(" · "),
+                listOfNotNull(card.setName, "#${card.numberLabel}".takeIf { card.localId.isNotBlank() }, variantBadge(card), item.language.takeIf { it.isNotBlank() && it != "EN" }, condition, binder, note).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

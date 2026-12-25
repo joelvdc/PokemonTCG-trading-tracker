@@ -62,6 +62,12 @@ object Pricing {
     /** [key] → TCGplayer price (US dollars) and link, for the cards loaded so far. */
     var tcgplayer by mutableStateOf<Map<String, SourcePrice>>(emptyMap())
 
+    /**
+     * Percent of a card's price a copy in each condition counts for (NM 100, EX 85…); null while that
+     * setting is off. The price sources have one price per card, whatever its condition. Since 1.24.
+     */
+    var conditionPct by mutableStateOf<Map<String, Int>?>(null)
+
     fun key(card: CardRef) = "${card.cardId}|${card.dataLang}|${card.variantId}"
 
     /** A copy's price at [source], in euros; null when it has none. [cardmarket] is Cardmarket's price for it. */
@@ -76,8 +82,30 @@ object Pricing {
     /** The price of one copy from the chosen source, or Cardmarket's when that source has none. */
     fun unit(card: CardRef, cardmarket: Double?): Double? = at(source, card, cardmarket) ?: cardmarket
 
-    /** True when [unit] fell back to Cardmarket's price (shown with "≈"). */
-    fun isApprox(card: CardRef): Boolean = source != PriceSource.CARDMARKET && at(source, card, null) == null
+    /**
+     * Percent of its price a copy in [condition] counts for at [source]. Cardmarket's lowest listing is
+     * never lowered: the cheapest copy is often a worn one already. Since 1.24.
+     */
+    private fun pct(source: PriceSource, type: PriceType, condition: String): Int =
+        if (source == PriceSource.CARDMARKET && type == PriceType.LOW) 100 else conditionPct?.get(condition)?.coerceIn(0, 100) ?: 100
+
+    /** What a copy in [condition] is worth at [source]: [at], lowered for its condition. Since 1.24. */
+    fun copyAt(source: PriceSource, card: CardRef, cardmarket: Double?, type: PriceType, condition: String): Double? =
+        at(source, card, cardmarket)?.let { it * pct(source, type, condition) / 100.0 }
+
+    /** What a copy in [condition] is worth: [unit], lowered for its condition. Since 1.24. */
+    fun copy(card: CardRef, cardmarket: Double?, type: PriceType, condition: String): Double? =
+        copyAt(source, card, cardmarket, type, condition) ?: copyAt(PriceSource.CARDMARKET, card, cardmarket, type, condition)
+
+    /** "EX 85%" when [copy] lowered the price for the condition; else null. Since 1.24. */
+    fun conditionNote(card: CardRef, type: PriceType, condition: String): String? {
+        val used = if (at(source, card, null) != null) source else PriceSource.CARDMARKET
+        return pct(used, type, condition).takeIf { it != 100 }?.let { "$condition $it%" }
+    }
+
+    /** True when [unit] fell back to Cardmarket's price, or its jumbo product was worked out (shown with "≈"). */
+    fun isApprox(card: CardRef): Boolean =
+        card.hasGuessedPrice || (source != PriceSource.CARDMARKET && at(source, card, null) == null)
 
     fun url(card: CardRef): String? = tcgplayer[key(card)]?.url
 }

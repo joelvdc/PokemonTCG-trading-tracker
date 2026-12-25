@@ -138,7 +138,9 @@ class WishlistWatch(
                 val cached = PriceAlerts.decodeVersions(row.variants)?.takeIf { v -> v.firstOrNull()?.cardId == item.card.cardId }
                 if (cached != null && (!online || now - row.variantsAt < VERSIONS_MAX_AGE_MS)) cached
                 else {
-                    val fetched = if (online) runCatching { tcgdex.card(item.card.cardId, item.card.dataLang)?.printings(item.card.dataLang) }.getOrNull() else null
+                    val fetched = if (online) runCatching { tcgdex.card(item.card.cardId, item.card.dataLang)?.printings(item.card.dataLang) }.getOrNull()
+                        // “Any version” never meant a jumbo the app added itself (since 1.24).
+                        ?.filter { it.variantId != TcgCard.JUMBO_ID } else null
                     if (!fetched.isNullOrEmpty()) {
                         row = row.copy(variants = PriceAlerts.encodeVersions(fetched), variantsAt = now)
                         fetched

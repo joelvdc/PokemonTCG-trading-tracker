@@ -136,6 +136,8 @@ data class CardRef(
     /** Picture URLs: TCGdex's, or pokemontcg.io's when TCGdex has none (see [FallbackImages]). */
     val thumbUrl get() = FallbackImages.thumb(FallbackImages.base(imageBase, dataLang, setId, localId))
     val largeUrl get() = FallbackImages.large(FallbackImages.base(imageBase, dataLang, setId, localId))
+    /** A jumbo TCGdex doesn't list, with a Cardmarket product worked out by the app (shown with "≈"). Since 1.24. */
+    val hasGuessedPrice get() = variantId == TcgCard.JUMBO_ID && cardmarketId != null
     val numberLabel get() = setOfficial?.let { "$localId/$it" } ?: localId
     val isJapanese get() = dataLang == "ja"
 
@@ -221,7 +223,10 @@ data class ScanRow(
 ) {
     /** From the price source chosen in Settings (since 1.16). */
     fun unitPrice(type: PriceType): Double? =
-        Pricing.unit(item.card, price?.toSet(item.card.holoPrice)?.best(type) ?: item.card.fallbackPrice)
+        Pricing.copy(item.card, price?.toSet(item.card.holoPrice)?.best(type) ?: item.card.fallbackPrice, type, item.condition)
+
+    /** "EX 85%" when [unitPrice] was lowered for the copy's condition. Since 1.24. */
+    fun conditionNote(type: PriceType): String? = Pricing.conditionNote(item.card, type, item.condition)
 
     /** Cardmarket's trend arrow; none while another price source is chosen (since 1.16). */
     val trend: PriceTrend? get() = if (Pricing.source == PriceSource.CARDMARKET) price?.toSet(item.card.holoPrice)?.trendChange else null
@@ -235,11 +240,14 @@ data class CollectionRow(
     /** Cardmarket's price of one copy in [type]. */
     fun cardmarketPrice(type: PriceType): Double? = price?.toSet(item.card.holoPrice)?.best(type) ?: item.card.fallbackPrice
 
-    /** One copy's price from the source chosen in Settings, else Cardmarket's. Since 1.16. */
-    fun unitPrice(type: PriceType): Double? = Pricing.unit(item.card, cardmarketPrice(type))
+    /** One copy's price from the source chosen in Settings, else Cardmarket's (since 1.16), for its condition (since 1.24). */
+    fun unitPrice(type: PriceType): Double? = Pricing.copy(item.card, cardmarketPrice(type), type, item.condition)
 
-    /** One copy's price at [source]; null when it has none. Since 1.16. */
-    fun priceAt(source: PriceSource, type: PriceType): Double? = Pricing.at(source, item.card, cardmarketPrice(type))
+    /** One copy's price at [source], for its condition; null when it has none. Since 1.16. */
+    fun priceAt(source: PriceSource, type: PriceType): Double? = Pricing.copyAt(source, item.card, cardmarketPrice(type), type, item.condition)
+
+    /** "EX 85%" when [unitPrice] was lowered for the copy's condition. Since 1.24. */
+    fun conditionNote(type: PriceType): String? = Pricing.conditionNote(item.card, type, item.condition)
 
     /** [unitPrice] is Cardmarket's, standing in for the chosen source. */
     val isApprox: Boolean get() = Pricing.isApprox(item.card)
@@ -314,7 +322,10 @@ data class TradeItem(
     /** The agreed price in euros at today's rate. Since 1.20. */
     val customEur: Double? get() = customPrice?.let { Money.eurOf(it, customCurrency) }
 
-    fun unitPrice(type: PriceType): Double? = customEur ?: Pricing.unit(card, prices.best(type) ?: card.fallbackPrice)
+    fun unitPrice(type: PriceType): Double? = customEur ?: Pricing.copy(card, prices.best(type) ?: card.fallbackPrice, type, condition)
+
+    /** "EX 85%" when [unitPrice] was lowered for the copy's condition; an agreed price never is. Since 1.24. */
+    fun conditionNote(type: PriceType): String? = if (customEur != null) null else Pricing.conditionNote(card, type, condition)
     fun lineTotal(type: PriceType): Double = (unitPrice(type) ?: 0.0) * quantity
 }
 
@@ -383,6 +394,9 @@ val CONDITIONS = listOf(
     "PL" to "Played",
     "PO" to "Poor",
 )
+
+/** What a copy in each condition counts for, in percent of the card's price, until changed in Settings (as MTG Trader's). Since 1.24. */
+val DEFAULT_CONDITION_PCTS = mapOf("MT" to 100, "NM" to 100, "EX" to 85, "GD" to 70, "LP" to 60, "PL" to 45, "PO" to 30)
 
 val LANGUAGES = listOf(
     "EN" to "English", "JA" to "Japanese", "FR" to "French", "DE" to "German", "IT" to "Italian",

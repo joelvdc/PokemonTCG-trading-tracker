@@ -124,7 +124,7 @@ data class TcgCard(
     /** TCGdex's variants, or ones made up from the variant flags when it has no detailed list. */
     private fun variantList(): List<TcgVariant> {
         val detailed = variantsDetailed.orEmpty().sortedBy { it.isOversized }
-        return detailed.ifEmpty {
+        val listed = detailed.ifEmpty {
             val f = variants ?: TcgVariantFlags(normal = true)
             buildList {
                 if (f.normal) add(TcgVariant("normal", variantId = "normal"))
@@ -133,6 +133,20 @@ data class TcgCard(
                 if (f.firstEdition) add(TcgVariant(if (f.holo) "holo" else "normal", stamp = listOf("1st-edition"), variantId = "1st-edition"))
             }.ifEmpty { listOf(TcgVariant("normal", variantId = "normal")) }
         }
+        if (!isPromo || listed.any { it.isOversized }) return listed
+        val finish = listed.firstOrNull { it.type != "reverse" }?.type ?: "holo"
+        return listed + TcgVariant(finish, size = "jumbo", variantId = JUMBO_ID)
+    }
+
+    /**
+     * A promo card. Many were also printed as a jumbo TCGdex doesn't list (none of the Sun & Moon ones, for
+     * example), so every promo offers that version; [CardmarketCatalog] looks for its price. Since 1.24.
+     */
+    val isPromo: Boolean get() = set.name.contains("Promo", ignoreCase = true) || "プロモ" in set.name
+
+    companion object {
+        /** The jumbo version the app adds itself (see [isPromo]). */
+        const val JUMBO_ID = "jumbo"
     }
 
     /** The card-level Cardmarket product, if TCGdex has one. */

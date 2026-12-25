@@ -127,7 +127,8 @@ data class ScannedEntry(
     /** How many copies this line added. */
     val quantity get() = result.copies
 
-    fun unitPrice(type: PriceType): Double? = com.poketrader.data.Pricing.unit(card, prices.best(type) ?: card.fallbackPrice)
+    fun unitPrice(type: PriceType): Double? = com.poketrader.data.Pricing.copy(card, prices.best(type) ?: card.fallbackPrice, type, condition)
+    fun conditionNote(type: PriceType): String? = com.poketrader.data.Pricing.conditionNote(card, type, condition)
 }
 
 /** Which version the scanner adds: the camera decides, or always normal, or always holo / reverse holo. Since 1.9. */
@@ -401,7 +402,7 @@ fun ScannerScreen(nav: NavController, target: CardTarget) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(controller.added, key = { System.identityHashCode(it) }) { e ->
-                    ScannedRow(e, e.unitPrice(priceType), onClick = { editing = e }, onAddAgain = { controller.addAgain(e) }, onUndo = { controller.undo(e) })
+                    ScannedRow(e, e.unitPrice(priceType), e.conditionNote(priceType), onClick = { editing = e }, onAddAgain = { controller.addAgain(e) }, onUndo = { controller.undo(e) })
                 }
             }
         }
@@ -454,7 +455,7 @@ fun ScannerScreen(nav: NavController, target: CardTarget) {
 
 /** One scanned card: picture, name, set and variant, price, and buttons for another copy or undo. Tap to change it. */
 @Composable
-private fun ScannedRow(e: ScannedEntry, price: Double?, onClick: () -> Unit, onAddAgain: () -> Unit, onUndo: () -> Unit) {
+private fun ScannedRow(e: ScannedEntry, price: Double?, condition: String?, onClick: () -> Unit, onAddAgain: () -> Unit, onUndo: () -> Unit) {
     Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             CardImage(e.card.thumbUrl, Modifier.width(40.dp), fallbackKey = ImageKey(e.card.cardId, e.card.dataLang, e.card.variantId))
@@ -477,7 +478,7 @@ private fun ScannedRow(e: ScannedEntry, price: Double?, onClick: () -> Unit, onA
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     variantBadge(e.card)?.let { Tag(it, HoloColor, Color.White) }
                     if (e.language != "EN") Tag(e.language, Color(0xFFBC002D), Color.White)
-                    if (e.condition != "NM") Tag(e.condition)
+                    if (e.condition != "NM") Tag(condition ?: e.condition)
                     if (e.hasJumbo && !e.card.oversized) {
                         Text("Big card? Tap it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
@@ -491,7 +492,7 @@ private fun ScannedRow(e: ScannedEntry, price: Double?, onClick: () -> Unit, onA
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(Fmt.money(price), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text(approx(e.card) + Fmt.money(price), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 if (e.quantity > 1) {
                     Text(Fmt.money(price?.let { it * e.quantity }) + " total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

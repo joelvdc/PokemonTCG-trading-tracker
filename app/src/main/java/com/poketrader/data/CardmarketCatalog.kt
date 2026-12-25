@@ -139,6 +139,44 @@ object CatalogMatch {
 }
 
 /**
+ * Finds the Cardmarket product of a promo's jumbo when TCGdex doesn't list one. Cardmarket keeps it as a
+ * second product with the same name and attacks in the same expansion, without saying it's the jumbo, so
+ * it only counts when nothing else can explain it. Checked on the promos whose jumbo TCGdex does link
+ * (Sword & Shield and later): 86 found, 12 not found, none wrong. Since 1.24.
+ */
+object JumboMatch {
+    /** Products named exactly like the card's own in [expansion], other than the ones it's linked to. */
+    fun leftover(own: Set<Int>, name: String, expansion: List<CmProduct>): Set<Int> =
+        expansion.filter { it.name == name }.map { it.idProduct }.toSet() - own
+
+    /** True when [other], of the same set, may be sold under the same product name as [card]. */
+    fun lookAlike(card: TcgCard, other: TcgCard): Boolean {
+        if (card.id == other.id || CatalogMatch.normalize(card.name) != CatalogMatch.normalize(other.name)) return false
+        fun attacks(c: TcgCard) = c.attacks.orEmpty().map { CatalogMatch.normalize(it.name) }.filter { it.isNotEmpty() }.toSet()
+        val a = attacks(card)
+        val b = attacks(other)
+        return a.isEmpty() || b.isEmpty() || a.any { it in b }
+    }
+
+    /** The links of a card's standard-size versions; null when one of them has none. */
+    fun ownLinks(links: List<Pair<TcgVariant, Int?>>): Set<Int>? {
+        val own = links.filter { !it.first.isOversized }.map { it.second }
+        return if (own.isEmpty() || own.any { it == null }) null else own.filterNotNull().toSet()
+    }
+
+    /** The one product of [leftover] that no [lookAlikes] can claim; null when any doubt is left. */
+    fun pick(own: Set<Int>, leftover: Set<Int>, lookAlikes: List<TcgCard>): Int? {
+        var left = leftover
+        for (c in lookAlikes) {
+            val theirs = ownLinks(c.tcgdexLinks()) ?: return null
+            if (theirs.any { it in own }) return null
+            left = left - theirs
+        }
+        return left.singleOrNull()
+    }
+}
+
+/**
  * Cardmarket's public list of Pokémon singles, downloaded about once a week. TCGdex links each
  * card to a Cardmarket product, but some links are missing and a few point to the wrong card
  * (e.g. Gym Heroes' "Erika's Bellsprout" → "Erika"); this list lets the app find the right one.
@@ -323,8 +361,30 @@ class CardmarketCatalog(
             }
             if (found != null && found != linked) fixes[variant.variantId] = CardmarketFix(found)
         }
+        if (links.any { it.first.variantId == TcgCard.JUMBO_ID }) {
+            jumboOf(card, lang, links.map { (v, linked) -> v to (fixes[v.variantId]?.idProduct ?: linked) })
+                ?.let { fixes[TcgCard.JUMBO_ID] = CardmarketFix(it) }
+        }
         return if (fixes.isEmpty()) card else card.copy(cardmarketFixes = fixes)
     }
+
+    /** The names of the cards in a set, kept while the app runs: several promos in a row ask for the same ones. */
+    private val setNames = java.util.concurrent.ConcurrentHashMap<String, List<TcgBrief>>()
+
+    /** The product of [card]'s unlisted jumbo; null when it can't be told for sure (see [JumboMatch]). Since 1.24. */
+    private suspend fun jumboOf(card: TcgCard, lang: String, links: List<Pair<TcgVariant, Int?>>): Int? = runCatching {
+        val own = JumboMatch.ownLinks(links) ?: return null
+        val product = dao.get(own.first()) ?: return null
+        if (!CatalogMatch.sameCard(card.name, product.name)) return null
+        val leftover = JumboMatch.leftover(own, product.name, dao.inExpansion(product.idExpansion))
+        if (leftover.isEmpty()) return null
+        val key = "$lang/${card.set.id}"
+        val briefs = setNames[key] ?: tcgdex.setCards(card.set.id, lang).also { if (it.isNotEmpty()) setNames[key] = it }
+        if (briefs.isEmpty()) return null
+        val sameName = briefs.filter { it.id != card.id && CatalogMatch.normalize(it.name) == CatalogMatch.normalize(card.name) }
+        val others = sameName.map { tcgdex.cardAsIs(it.id, lang) ?: return null }
+        JumboMatch.pick(own, leftover, others.filter { JumboMatch.lookAlike(card, it) })
+    }.getOrNull()
 
     /**
      * The Cardmarket expansion of the card's set: from the card's own correctly named links, else

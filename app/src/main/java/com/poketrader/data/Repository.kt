@@ -832,7 +832,10 @@ class Repository(
             val card = runCatching { tcgdex.card(cardId, lang) }.getOrNull() ?: continue
             val byVariant = card.printings(lang).associateBy { it.variantId }
             fun fixed(old: CardRef): CardRef? {
-                val p = byVariant[old.variantId] ?: return null
+                val p = byVariant[old.variantId]
+                    // A jumbo picked before TCGdex listed it gets the link of the one it lists now (since 1.24).
+                    ?: byVariant.values.filter { it.oversized }.singleOrNull()?.takeIf { old.variantId == TcgCard.JUMBO_ID }
+                    ?: return null
                 if (p.cardmarketId == old.cardmarketId || p.cardmarketId == null) return null
                 return old.copy(cardmarketId = p.cardmarketId, fallbackPrice = p.fallbackPrice ?: old.fallbackPrice)
             }

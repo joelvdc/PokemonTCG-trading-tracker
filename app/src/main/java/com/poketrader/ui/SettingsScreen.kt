@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Switch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
@@ -215,6 +219,11 @@ private fun PriceSettings() {
             Text(t.label)
         }
     }
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+    val conditionAdjust by c.settings.conditionAdjust.collectAsStateWithLifecycle()
+    val conditionPcts by c.settings.conditionPcts.collectAsStateWithLifecycle()
+    ConditionSection(conditionAdjust, conditionPcts, c.settings::setConditionAdjust, c.settings::setConditionPct)
 
     HorizontalDivider(Modifier.padding(vertical = 16.dp))
     CurrencySection(currency, rates, c.settings::setCurrency)
@@ -415,6 +424,27 @@ private fun formatGuideDate(raw: String?): String {
         if (d != null) Fmt.dateTime(d.time) else raw
     } catch (e: Exception) {
         raw
+    }
+}
+
+/** Settings → Prices → Price by condition: a switch, and what a copy in each condition counts for. Since 1.24. */
+@Composable
+internal fun ConditionSection(on: Boolean, pcts: Map<String, Int>, onSwitch: (Boolean) -> Unit, onPct: (String, Int) -> Unit) {
+    InfoTitle(
+        "Price by condition",
+        "Price sources have one price per card. A copy counts for this part of it, marked e.g. “EX 85%”. " +
+            "Agreed prices, the wishlist and Cardmarket's lowest listing stay as they are.",
+    )
+    SwitchRow("Adjust for condition", on, onSwitch)
+    if (!on) return
+    for ((code, label) in com.poketrader.data.CONDITIONS) {
+        val pct = pcts[code] ?: 100
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            IconButton(onClick = { onPct(code, pct - 5) }, enabled = pct > 0) { Icon(Icons.Default.Remove, "Less for $label") }
+            Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            IconButton(onClick = { onPct(code, pct + 5) }, enabled = pct < 100) { Icon(Icons.Default.Add, "More for $label") }
+        }
     }
 }
 

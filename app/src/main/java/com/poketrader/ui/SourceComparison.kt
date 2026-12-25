@@ -88,7 +88,8 @@ data class PriceGap(val row: CollectionRow, val cardmarket: Double, val tcgplaye
 /** The cards with the biggest gap between Cardmarket and TCGplayer, over the copies you own. Since 1.16. */
 fun priceGaps(rows: List<CollectionRow>, type: PriceType, count: Int = 10): List<PriceGap> = rows.mapNotNull { r ->
     val cm = r.cardmarketPrice(type) ?: return@mapNotNull null
-    val tcg = r.priceAt(PriceSource.TCGPLAYER, type) ?: return@mapNotNull null
+    // Both sources' own prices: a copy's condition says nothing about Europe against the US.
+    val tcg = Pricing.at(PriceSource.TCGPLAYER, r.item.card, null) ?: return@mapNotNull null
     PriceGap(r, cm, tcg)
 }.sortedByDescending { abs(it.difference) }.take(count)
 
@@ -148,6 +149,9 @@ fun OtherPrices(card: CardRef, onLink: (String) -> Unit) {
         }
     }
 }
+
+/** "≈" before a price whose Cardmarket product the app worked out itself (an unlisted jumbo). Since 1.24. */
+internal fun approx(card: CardRef) = if (card.hasGuessedPrice) "≈" else ""
 
 /** "≈" when the chosen price source has no price for the card, so Cardmarket's stands in. */
 internal fun approx(row: CollectionRow) = if (row.isApprox) "≈" else ""

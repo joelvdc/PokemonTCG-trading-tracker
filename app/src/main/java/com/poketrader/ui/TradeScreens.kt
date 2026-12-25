@@ -551,6 +551,7 @@ private fun LazyGridScope.tradeSide(
         CardTile(
             card = item.card,
             price = item.unitPrice(priceType),
+            conditionNote = item.conditionNote(priceType),
             quantity = item.quantity,
             language = item.language,
             footnote = when {
@@ -617,14 +618,14 @@ private fun CompactTradeItem(item: TradeItem, priceType: PriceType, owned: Int?,
                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull("#" + item.card.numberLabel, variantBadge(item.card), item.condition, item.language.takeIf { it != "EN" }).joinToString(" · "),
+                    listOfNotNull("#" + item.card.numberLabel, variantBadge(item.card), item.conditionNote(priceType) ?: item.condition, item.language.takeIf { it != "EN" }).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Fmt.money(item.lineTotal(priceType)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text((if (item.customPrice == null) approx(item.card) else "") + Fmt.money(item.lineTotal(priceType)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     if (item.customPrice != null) Text(" agreed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
                 if (wanted) Text("★ wishlist", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)

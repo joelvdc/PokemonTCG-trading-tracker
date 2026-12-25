@@ -42,6 +42,12 @@ Open questions:
 
 ## Done
 
+### Price by condition and jumbo promos (Poké Trader 1.24, released 2026-12-25)
+*Asked for on 2026-12-25*: an oversized Charizard GX promo (SM60) that the app only knew in normal size, and "Can you
+also adjust the price based on the condition?"; green light the same day. Same percentages as MTG Trader, but switched on from
+the start. The jumbo matching (`JumboMatch`) was checked against the promos whose jumbo TCGdex links: 86 found, 12 not
+found, none wrong.
+
 ### Grouped settings (Poké Trader 1.23, released 2026-12-23)
 *Asked for on 2026-12-23* ("Maybe you could have grouped the settings into different groups, like the MTG app?"); green
 light the same day. The Settings tab lists seven groups with what each is set to; each opens its own page. The help texts

@@ -19,10 +19,10 @@ this page's releases and tells you when there's a new version. Tap the badge abo
 `https://github.com/joelvdc/PokemonTCG-trading-tracker` in Obtainium by hand). When it asks which file to install,
 pick `PokeTrader-<version>.apk`, or the `-universal` one if that won't install.
 
-**By hand:** download `PokeTrader-1.23.apk` from the [latest release](https://github.com/joelvdc/PokemonTCG-trading-tracker/releases/latest),
+**By hand:** download `PokeTrader-1.24.apk` from the [latest release](https://github.com/joelvdc/PokemonTCG-trading-tracker/releases/latest),
 open it on the phone and allow "install unknown apps" for your browser or file manager when asked. It's built for
 64-bit ARM phones (practically every phone from the last ~6 years). If it refuses to install, use
-`PokeTrader-1.23-universal.apk` instead (bigger, runs on any device). Updates install over the old version and keep
+`PokeTrader-1.24-universal.apk` instead (bigger, runs on any device). Updates install over the old version and keep
 your cards.
 
 **Settings** (grouped since 1.23): Prices, Collection & trades, Wishlist, Sync, Backups, Appearance and About. The list
@@ -208,6 +208,10 @@ reverse holo" set it by hand, as before.
   special-pattern, other-print and jumbo versions
   and Japanese prints keep Cardmarket's price, shown with "≈". The value screen (with a chart per source from 1.16 on),
   the stats ("Value by price source", "Europe or the US?") and each card's page compare both. Kept on the phone only.
+- **Price by condition** (since 1.24): both sources have one price per card, so a copy counts for part of it by its
+  condition (Excellent 85%, Good 70%, Light Played 60%, Played 45%, Poor 30%; change them or switch it off in
+  Settings → Prices). A lowered price is marked "EX 85%". It counts in the collection, trades, scans, stats and value
+  chart; agreed prices, the wishlist, CSV files and Cardmarket's lowest listing stay as they are.
 - **Currency:** prices are in euros (Cardmarket's). Settings → Prices → **Currency** shows them in Danish kroner or US dollars
   instead, converted with the [European Central Bank's daily rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
   (downloaded twice a day at most, kept for offline use). Purchase and agreed prices you type are in that currency too;
@@ -239,7 +243,9 @@ reverse holo" set it by hand, as before.
   cards without a 30-day average (e.g. brand-new printings) show no arrow. Removing a card or deleting a trade can be undone.
 - Oversized (jumbo) cards are a version of the normal card ("Jumbo · Holo"), with their own Cardmarket price. The
   camera can't tell size, so a scanned card is added as standard size with a "Big card? Tap it" hint when a jumbo
-  version exists. Jumbo cards TCGdex doesn't list can't be added.
+  version exists. TCGdex misses many (all Sun & Moon ones, for example), so since 1.24 every promo card offers a jumbo
+  version. Its price, shown with "≈", is Cardmarket's second product of the same card, used only when nothing else in
+  the set can explain that product; otherwise it has no price.
 - The scanner identifies cards mainly by the printed number ("025/165") plus the name. Holo vs reverse holo can't be
   seen by the camera: use the "✨ Holo" toggle or tap a scanned card to change its version.
 - ex, V, VMAX, VSTAR and GX cards are recognised from the rule box at the bottom ("Pokémon ex rule"), since the

@@ -79,7 +79,7 @@ fun ValueScreen(nav: NavController) {
     // The chart and total follow the price source chosen in Settings, or the one tapped in the comparison (since 1.16).
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val source = picked?.let(PriceSource::fromKey) ?: Pricing.source
-    val pricing = listOf(Pricing.source, Pricing.tcgplayer, Pricing.usdPerEuro)
+    val pricing = listOf(Pricing.conditionPct, Pricing.source, Pricing.tcgplayer, Pricing.usdPerEuro)
     val history by remember(priceType, binder, source) { c.history.observe(priceType, binder, source) }.collectAsStateWithLifecycle(emptyList())
     val allRows by remember { c.db.collectionDao().observeAll() }.collectAsStateWithLifecycle(emptyList())
     val rows = remember(allRows, binder) { if (binder == null) allRows else allRows.filter { it.item.binderId == binder } }

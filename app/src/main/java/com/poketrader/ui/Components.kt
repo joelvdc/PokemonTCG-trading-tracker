@@ -420,6 +420,8 @@ fun CardTile(
     footnote: String? = null,
     footnoteIsWarning: Boolean = false,
     trend: PriceTrend? = null,
+    /** "EX 85%" when [price] was lowered for the copy's condition (since 1.24). */
+    conditionNote: String? = null,
     /** Picked while selecting cards; a long press starts selecting (since 1.20). */
     picked: Boolean = false,
     onLongClick: (() -> Unit)? = null,
@@ -463,12 +465,13 @@ fun CardTile(
         }
         // The price of one card; a stack's total goes underneath.
         Text(
-            Fmt.money(price),
+            approx(card) + Fmt.money(price),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 2.dp),
         )
         Text(card.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (conditionNote != null && price != null) Text(conditionNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         TrendBadge(trend)
         if (quantity > 1) {
             Text(
@@ -684,10 +687,11 @@ fun CardDialog(
                         }
                         val selectedPrices = pricesOf(selected, data?.prices?.get(selected.cardmarketId))
                         Text(
-                            Fmt.money(com.poketrader.data.Pricing.unit(selected, selectedPrices.best(priceType))),
+                            approx(selected) + Fmt.money(com.poketrader.data.Pricing.copy(selected, selectedPrices.best(priceType), priceType, v.condition)),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                         )
+                        com.poketrader.data.Pricing.conditionNote(selected, priceType, v.condition)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         TrendBadge(selectedPrices.trendChange, style = MaterialTheme.typography.titleSmall)
                         if (onChangeCard != null) TextButton(onClick = onChangeCard, enabled = enabled) { Text("Other card…") }
                     }
@@ -718,7 +722,7 @@ fun CardDialog(
                                 onClick = { selected = p },
                                 enabled = enabled,
                                 label = {
-                                    Text("${p.variantLabel}  ${Fmt.money(com.poketrader.data.Pricing.unit(p, pricesOf(p, d.prices[p.cardmarketId]).best(priceType)))}")
+                                    Text("${p.variantLabel}  ${approx(p)}${Fmt.money(com.poketrader.data.Pricing.unit(p, pricesOf(p, d.prices[p.cardmarketId]).best(priceType)))}")
                                 },
                             )
                         }
@@ -767,7 +771,7 @@ fun CardDialog(
                         v = v.copy(purchasePrice = paidInput.amount, purchaseCurrency = paidInput.code)
                     }
                     val paid = paidInput.eur
-                    val now = pricesOf(selected, data?.prices?.get(selected.cardmarketId))?.best(priceType)
+                    val now = com.poketrader.data.Pricing.copy(selected, pricesOf(selected, data?.prices?.get(selected.cardmarketId)).best(priceType), priceType, v.condition)
                     if (paid != null && paid > 0 && now != null) {
                         val diff = (now - paid) * v.quantity
                         Text(

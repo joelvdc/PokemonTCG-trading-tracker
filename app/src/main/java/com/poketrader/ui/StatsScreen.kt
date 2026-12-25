@@ -90,7 +90,7 @@ fun StatsScreen(nav: NavController) {
         value = listOf("en", "ja").flatMap { lang -> c.sets.eras(lang).map { (id, e) -> "$lang/$id" to e } }.toMap()
     }
     // The chosen price source and its prices (since 1.16) change the values too.
-    val pricing = listOf(Pricing.source, Pricing.tcgplayer, Pricing.usdPerEuro)
+    val pricing = listOf(Pricing.conditionPct, Pricing.source, Pricing.tcgplayer, Pricing.usdPerEuro)
     val scoped = remember(rows, binder) { rows.orEmpty().let { all -> if (binder == null) all else all.filter { it.item.binderId == binder } } }
     val sources = remember(scoped, priceType, pricing) { sourceTotals(scoped, priceType) }
     val gaps = remember(scoped, priceType, pricing) { priceGaps(scoped, priceType) }
@@ -388,8 +388,8 @@ private fun CardList(cards: List<StatCard>, priceType: PriceType, onOpen: (Colle
                     Text("${card.setName} · ${card.numberLabel}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(Fmt.money(sc.row.unitPrice(priceType)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text(sc.note, style = MaterialTheme.typography.labelSmall)
+                    Text(approx(sc.row) + Fmt.money(sc.row.unitPrice(priceType)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(listOfNotNull(sc.row.conditionNote(priceType), sc.note.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

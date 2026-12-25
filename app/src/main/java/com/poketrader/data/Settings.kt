@@ -49,6 +49,24 @@ class Settings(context: Context) {
         prefs.edit().putString("priceSource", s.key).stamp().apply()
     }
 
+    private val _conditionAdjust = MutableStateFlow(prefs.getBoolean("conditionAdjust", true))
+    /** A copy counts for a percentage of the card's price, by its condition. Since 1.24. */
+    val conditionAdjust: StateFlow<Boolean> = _conditionAdjust
+
+    fun setConditionAdjust(on: Boolean) {
+        _conditionAdjust.value = on
+        prefs.edit().putBoolean("conditionAdjust", on).stamp().apply()
+    }
+
+    private val _conditionPcts = MutableStateFlow(decodePcts(prefs.getString("conditionPcts", null)))
+    /** Those percentages per condition. Since 1.24. */
+    val conditionPcts: StateFlow<Map<String, Int>> = _conditionPcts
+
+    fun setConditionPct(condition: String, pct: Int) {
+        _conditionPcts.value = _conditionPcts.value + (condition to pct.coerceIn(0, 100))
+        prefs.edit().putString("conditionPcts", encodePcts(_conditionPcts.value)).stamp().apply()
+    }
+
     private val _currency = MutableStateFlow(AppCurrency.fromKey(prefs.getString("currency", null)))
     /** The currency prices are shown in. Since 1.15. */
     val currency: StateFlow<AppCurrency> = _currency
@@ -221,6 +239,8 @@ class Settings(context: Context) {
             put("priceType", priceType.value.key)
             put("currency", currency.value.name)
             put("priceSource", priceSource.value.key)
+            put("conditionAdjust", conditionAdjust.value.toString())
+            put("conditionPcts", encodePcts(conditionPcts.value))
             put("tolerancePct", tolerancePct.value.toString())
             put("collectionView", collectionView.value.name)
             put("collectionSort", collectionSort.value.encode())
@@ -242,6 +262,8 @@ class Settings(context: Context) {
         v["priceType"]?.let { _priceType.value = PriceType.fromKey(it); e.putString("priceType", it) }
         v["priceSource"]?.let { _priceSource.value = PriceSource.fromKey(it); e.putString("priceSource", it) }
         v["currency"]?.let { _currency.value = AppCurrency.fromKey(it); e.putString("currency", it) }
+        v["conditionAdjust"]?.toBooleanStrictOrNull()?.let { _conditionAdjust.value = it; e.putBoolean("conditionAdjust", it) }
+        v["conditionPcts"]?.let { _conditionPcts.value = decodePcts(it); e.putString("conditionPcts", it) }
         v["tolerancePct"]?.toIntOrNull()?.let { _tolerance.value = it; e.putInt("tolerancePct", it) }
         v["collectionView"]?.let { _collectionView.value = CollectionView.fromKey(it); e.putString("collectionView", it) }
         v["collectionSort"]?.let { _collectionSort.value = SortSpec.decode(it); e.putString("collectionSort", it) }
@@ -266,5 +288,13 @@ class Settings(context: Context) {
 
     companion object {
         private const val PREFS_UPDATED_AT = "syncedPrefsUpdatedAt"
+
+        fun encodePcts(p: Map<String, Int>): String = p.entries.joinToString(",") { "${it.key}=${it.value}" }
+
+        /** "EX=85,GD=70": conditions it doesn't name keep their default. */
+        fun decodePcts(s: String?): Map<String, Int> = DEFAULT_CONDITION_PCTS + s.orEmpty().split(',').mapNotNull { part ->
+            val (k, v) = part.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            v.trim().toIntOrNull()?.let { k.trim().uppercase() to it.coerceIn(0, 100) }
+        }.filter { it.first in DEFAULT_CONDITION_PCTS }
     }
 }

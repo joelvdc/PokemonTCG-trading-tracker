@@ -118,7 +118,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
         value = Versions(printings, c.prices.pricesFor(printings.mapNotNull { it.cardmarketId }))
     }
     val prices = if (selected == item.card && current.price != null) pricesOf(selected, current.price) else pricesOf(selected, versions?.prices?.get(selected.cardmarketId))
-    val now = com.poketrader.data.Pricing.unit(selected, prices.best(priceType))
+    val now = com.poketrader.data.Pricing.copy(selected, prices.best(priceType), priceType, v.condition)
     // The same card first (other binders, conditions, versions), then the rest by value.
     val others = rows.filter { it.item.id != item.id }.sortedWith(
         compareBy<CollectionRow> { if (it.item.card.cardId == item.card.cardId) 0 else 1 }
@@ -172,7 +172,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                             Text("#${selected.numberLabel} · ${selected.rarity}", style = MaterialTheme.typography.bodySmall)
                             Text(selected.setName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(Fmt.money(now), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(approx(selected) + Fmt.money(now), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.width(6.dp))
                                 TrendBadge(prices.trendChange)
                                 if (v.quantity > 1 && now != null) {
@@ -181,6 +181,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                                 }
                             }
                             val notes = listOfNotNull(
+                                com.poketrader.data.Pricing.conditionNote(selected, priceType, v.condition)?.takeIf { now != null },
                                 "Japanese print".takeIf { selected.isJapanese },
                                 "Oversized (jumbo) card".takeIf { selected.oversized },
                             )
@@ -223,7 +224,7 @@ fun CollectionCardDialog(row: CollectionRow, nav: NavController, snackbar: Snack
                         if (options.size > 1) {
                             CompactDropdown(
                                 "Version", selected, options, { it.variantLabel }, { selected = it }, Modifier.weight(1f).fillMaxHeight(),
-                                menuLabel = { p -> "${p.variantLabel}  ${Fmt.money(com.poketrader.data.Pricing.unit(p, pricesOf(p, versions?.prices?.get(p.cardmarketId)).best(priceType)))}" },
+                                menuLabel = { p -> "${p.variantLabel}  ${approx(p)}${Fmt.money(com.poketrader.data.Pricing.unit(p, pricesOf(p, versions?.prices?.get(p.cardmarketId)).best(priceType)))}" },
                             )
                         } else {
                             CompactBox("Version", Modifier.weight(1f).fillMaxHeight()) {
@@ -379,7 +380,7 @@ private fun OtherCopyRow(row: CollectionRow, priceType: PriceType, binder: Strin
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${item.card.setName} #${item.card.numberLabel}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 variantBadge(item.card)?.let { Tag(it) }
-                Tag(item.condition)
+                Tag(row.conditionNote(priceType) ?: item.condition)
                 if (item.language != "EN") Tag(item.language)
             }
             Text(
@@ -389,7 +390,7 @@ private fun OtherCopyRow(row: CollectionRow, priceType: PriceType, binder: Strin
         }
         Column(horizontalAlignment = Alignment.End) {
             Text("${item.quantity}×", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Text(Fmt.money(row.unitPrice(priceType)), style = MaterialTheme.typography.bodySmall)
+            Text(approx(row.item.card) + Fmt.money(row.unitPrice(priceType)), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

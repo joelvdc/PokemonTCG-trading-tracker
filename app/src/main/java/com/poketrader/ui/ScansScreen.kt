@@ -162,6 +162,7 @@ fun ScansScreen(nav: NavController) {
                         CardTile(
                             card = row.item.card,
                             price = row.unitPrice(priceType),
+                            conditionNote = row.conditionNote(priceType),
                             quantity = row.item.quantity,
                             language = row.item.language,
                             trend = row.trend,
